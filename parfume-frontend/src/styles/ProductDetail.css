@@ -1,0 +1,250 @@
+.product-detail-container {
+  min-height: 100vh;
+  background-color: #f5f5f5;
+  padding: 1.5rem;
+}
+
+.back-link {
+  display: inline-block;
+  color: #667eea;
+  text-decoration: none;
+  margin-bottom: 1.5rem;
+  font-weight: 600;
+  transition: color 0.3s;
+}
+
+.back-link:hover {
+  color: #764ba2;
+}
+
+.product-detail {
+  max-width: 1000px;
+  margin: 0 auto;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  padding: 2rem;
+}
+
+.product-image-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-detail-image {
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  border-radius: 8px;
+  object-fit: cover;
+  background-color: #f0f0f0;
+}
+
+.product-info-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.product-info-section h1 {
+  color: #333;
+  margin: 0 0 1rem 0;
+  font-size: 1.8rem;
+}
+
+.product-meta {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #eee;
+}
+
+.product-meta p {
+  margin: 0;
+  color: #666;
+  font-size: 0.95rem;
+}
+
+.product-meta strong {
+  color: #333;
+  margin-right: 0.5rem;
+}
+
+.product-deskripsi {
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+  font-size: 0.95rem;
+}
+
+.product-price {
+  margin-bottom: 1.5rem;
+}
+
+.product-price h2 {
+  color: #667eea;
+  font-size: 2rem;
+  margin: 0;
+}
+
+/* Add to Cart Section */
+.add-to-cart-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.quantity-selector {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.quantity-selector label {
+  font-weight: 600;
+  color: #333;
+}
+
+.quantity-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 0.25rem;
+}
+
+.qty-btn {
+  background: white;
+  border: none;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.3s;
+}
+
+.qty-btn:hover {
+  background-color: #f0f0f0;
+}
+
+.qty-input {
+  width: 50px;
+  text-align: center;
+  border: none;
+  font-size: 1rem;
+  padding: 0.25rem;
+}
+
+.qty-input:focus {
+  outline: none;
+}
+
+.add-to-cart-btn,
+.view-cart-btn {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.add-to-cart-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.add-to-cart-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.add-to-cart-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.view-cart-btn {
+  background-color: #f0f0f0;
+  color: #333;
+  text-decoration: none;
+  text-align: center;
+}
+
+.view-cart-btn:hover {
+  background-color: #e0e0e0;
+}
+
+/* Error & Success Messages */
+.error-message {
+  background-color: #ffebee;
+  color: #c62828;
+  padding: 0.75rem;
+  border-radius: 4px;
+  border-left: 4px solid #c62828;
+}
+
+.success-message {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+  padding: 0.75rem;
+  border-radius: 4px;
+  border-left: 4px solid #2e7d32;
+}
+
+.login-prompt {
+  background-color: #e3f2fd;
+  padding: 1rem;
+  border-radius: 4px;
+  color: #1976d2;
+}
+
+.login-prompt a {
+  color: #1976d2;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.login-prompt a:hover {
+  text-decoration: underline;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .product-detail {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding: 1rem;
+  }
+
+  .product-info-section h1 {
+    font-size: 1.5rem;
+  }
+
+  .product-price h2 {
+    font-size: 1.5rem;
+  }
+
+  .quantity-selector {
+    flex-wrap: wrap;
+  }
+
+  .add-to-cart-section {
+    gap: 0.75rem;
+  }
+
+  .add-to-cart-btn,
+  .view-cart-btn {
+    padding: 0.6rem 1rem;
+    font-size: 0.9rem;
+  }
+}
