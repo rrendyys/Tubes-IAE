@@ -20,7 +20,7 @@ snap.apiConfig.serverKey = 'SB-Mid-server-Qsmr5cxxxxxxxx';
 
 const db = mysql.createConnection({
     host: process.env.DB_HOST,
-    port: process.env.DB_PORT || 3305,
+    port: process.env.DB_PORT || 3306,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME
@@ -176,35 +176,6 @@ app.get('/admin/revenue', authenticateToken, (req, res) => {
     db.query('SELECT SUM(total_harga) AS total_pendapatan, COUNT(*) AS total_transaksi FROM orders', (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json(result[0]);
-    });
-});
-
-// 9A. GET SALES LOGS (Admin)
-app.get('/admin/sales-logs', authenticateToken, (req, res) => {
-    const query = `
-        SELECT o.id, o.total_harga, o.status, o.created_at, u.nama as customer_name
-        FROM orders o
-        JOIN users u ON o.user_id = u.id
-        ORDER BY o.created_at DESC
-        LIMIT 50`;
-    db.query(query, (err, results) => {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json(results);
-    });
-});
-
-// 9B. GET BEST SELLER (Admin)
-app.get('/admin/best-seller', authenticateToken, (req, res) => {
-    const query = `
-        SELECT p.nama_parfum, p.brand, p.harga, SUM(oi.quantity) as total_sold
-        FROM order_items oi
-        JOIN perfumes p ON oi.product_id = p.id
-        GROUP BY oi.product_id
-        ORDER BY total_sold DESC
-        LIMIT 10`;
-    db.query(query, (err, results) => {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json(results);
     });
 });
 
