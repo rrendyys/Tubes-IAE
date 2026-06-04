@@ -5,14 +5,16 @@ import '../styles/Auth.css';
 
 const Register = () => {
   const [formData, setFormData] = useState({
-    nama: '',
+    name: '',
     email: '',
     password: '',
-    no_hp: '',
-    alamat: ''
+    phone: '',
+    address: ''
   });
-  const [error, setError] = useState('');
+
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -25,20 +27,30 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
     setLoading(true);
+    setError('');
 
     try {
-      const response = await authAPI.post('/auth/register', {
-        ...formData,
-        role: 'customer'
-      });
+      // 🔥 FIX: SESUAIKAN DENGAN API POSTMAN
+      const payload = {
+        nama: formData.name,
+        email: formData.email,
+        password: formData.password,
+        role: "user",
+        no_hp: formData.phone,
+        alamat: formData.address
+      };
 
-      alert('Registrasi berhasil! Silakan login');
+      console.log("DATA DIKIRIM:", payload); // debug
+
+      await authAPI.post('/auth/register', payload);
+
+      // redirect ke login kalau sukses
       navigate('/login');
+
     } catch (err) {
-      console.error('Register error:', err);
-      setError(err.response?.data?.message || 'Registrasi gagal');
+      console.log("ERROR BACKEND:", err.response?.data);
+      setError(err.response?.data?.message || 'Register gagal');
     } finally {
       setLoading(false);
     }
@@ -47,18 +59,18 @@ const Register = () => {
   return (
     <div className="auth-container">
       <div className="auth-box">
-        <h2>Daftar Akun 📝</h2>
+
+        <h1 className="auth-title register-title">Daftar Akun</h1>
 
         {error && <div className="error-message">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label htmlFor="nama">Nama Lengkap</label>
+            <label>Nama Lengkap</label>
             <input
               type="text"
-              id="nama"
-              name="nama"
-              value={formData.nama}
+              name="name"
+              value={formData.name}
               onChange={handleChange}
               required
               placeholder="masukkan nama lengkap"
@@ -66,10 +78,9 @@ const Register = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="email">Email</label>
+            <label>Email</label>
             <input
               type="email"
-              id="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
@@ -79,10 +90,9 @@ const Register = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label>Password</label>
             <input
               type="password"
-              id="password"
               name="password"
               value={formData.password}
               onChange={handleChange}
@@ -92,12 +102,11 @@ const Register = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="no_hp">Nomor HP</label>
+            <label>Nomor HP</label>
             <input
-              type="tel"
-              id="no_hp"
-              name="no_hp"
-              value={formData.no_hp}
+              type="text"
+              name="phone"
+              value={formData.phone}
               onChange={handleChange}
               required
               placeholder="masukkan nomor hp"
@@ -105,25 +114,29 @@ const Register = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="alamat">Alamat</label>
+            <label>Alamat</label>
             <textarea
-              id="alamat"
-              name="alamat"
-              value={formData.alamat}
+              name="address"
+              value={formData.address}
               onChange={handleChange}
               required
               placeholder="masukkan alamat lengkap"
             />
           </div>
 
-          <button type="submit" disabled={loading} className="submit-btn">
-            {loading ? 'Sedang Daftar...' : 'Daftar'}
+          <button
+            type="submit"
+            disabled={loading}
+            className="submit-btn register-btn"
+          >
+            {loading ? 'Mendaftarkan...' : 'Daftar'}
           </button>
         </form>
 
         <p className="auth-link">
           Sudah punya akun? <Link to="/login">Login di sini</Link>
         </p>
+
       </div>
     </div>
   );

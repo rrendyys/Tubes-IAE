@@ -8,8 +8,10 @@ const Login = () => {
     email: '',
     password: ''
   });
+
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -26,20 +28,20 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const response = await authAPI.post('/auth/login', formData);
+      const res = await authAPI.post('/auth/login', formData);
 
-      // Simpan token dan user info
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
+      localStorage.setItem('token', res.data.token);
+      localStorage.setItem('user', JSON.stringify(res.data.user));
 
-      const userRole = response.data?.user?.role;
-      if (userRole && userRole.toLowerCase() === 'admin') {
+      const role = res.data?.user?.role;
+
+      if (role === 'admin') {
         navigate('/admin');
       } else {
         navigate('/');
       }
+
     } catch (err) {
-      console.error('Login error:', err);
       setError(err.response?.data?.message || 'Login gagal');
     } finally {
       setLoading(false);
@@ -49,45 +51,60 @@ const Login = () => {
   return (
     <div className="auth-container">
       <div className="auth-box">
-        <h2>Login 🔐</h2>
+
+        {/* TITLE */}
+        <h1 className="auth-title">Login</h1>
+
+        {/* ❌ SUBTITLE DIHAPUS */}
 
         {error && <div className="error-message">{error}</div>}
 
         <form onSubmit={handleSubmit}>
+
           <div className="form-group">
-            <label htmlFor="email">Email</label>
+            <label>Email</label>
             <input
               type="email"
-              id="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
               required
-              placeholder="masukkan email"
+              placeholder="enter your email"
             />
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label>Password</label>
             <input
               type="password"
-              id="password"
               name="password"
               value={formData.password}
               onChange={handleChange}
               required
-              placeholder="masukkan password"
+              placeholder="Enter your password"
             />
+          </div>
+
+          <div className="options">
+            <label>
+              <input type="checkbox" /> Remember Me
+            </label>
+
+            <Link to="/forgot-password" className="forgot-link">
+              Forgot Password?
+            </Link>
           </div>
 
           <button type="submit" disabled={loading} className="submit-btn">
             {loading ? 'Sedang Login...' : 'Login'}
           </button>
+
         </form>
 
         <p className="auth-link">
-          Belum punya akun? <Link to="/register">Daftar di sini</Link>
+          Not registered yet? <Link to="/register">Create an account ↗</Link>
         </p>
+
       </div>
     </div>
   );

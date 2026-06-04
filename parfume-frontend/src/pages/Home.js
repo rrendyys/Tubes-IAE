@@ -1,61 +1,84 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getAllProducts, searchProducts } from "../api/productService";
+import { getAllProducts } from "../api/productService";
+import { Search, Heart, ShoppingBag, User, LogOut, ArrowRight, Plus, Minus } from 'lucide-react';
+import heroImage from '../assets/windowtrain.png';
+import farhamptonImg from '../assets/3BotolHMNS.jpeg';
+import product1 from '../assets/product1.png';
+import product2 from '../assets/product2.png';
+import product3 from '../assets/product3.png';
+import parfume1 from '../assets/Parfume1.svg';
+import parfume2 from '../assets/Parfume2.svg';
+import parfume3 from '../assets/Parfume3.svg';
 import '../styles/Home.css';
-import ProductMenu from '../components/ProductMenu';
-
-import heroBg from '../assets/hero_bg.png';
-import productCardImg from '../assets/product_card.png';
-import videoThumb from '../assets/video_thumb.png';
 
 const Home = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [filters, setFilters] = useState({
-    brand: '',
-    kategori: '',
-    minPrice: '',
-    maxPrice: '',
-    q: ''
-  });
+  const [cartCount, setCartCount] = useState(0);
   const navigate = useNavigate();
+  const isLoggedIn = !!localStorage.getItem('token');
+
+  const [scrolled, setScrolled] = useState(false);
+  const [openFaq, setOpenFaq] = useState(null);
+  const [bentoVisible, setBentoVisible] = useState(false);
 
   useEffect(() => {
     fetchProducts();
-  }, []);
+    if (isLoggedIn) {
+      fetchCartCount();
+    }
 
-const fetchProducts = async (params = null) => {
-  setLoading(true);
-  setError(null);
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+    };
+    window.addEventListener('scroll', handleScroll);
 
-  try {
-    const data = params ? await searchProducts(params) : await getAllProducts();
-    console.log("DATA:", data);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setBentoVisible(true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+    
+    const bentoSection = document.querySelector('.bento-section');
+    if (bentoSection) {
+      observer.observe(bentoSection);
+    }
 
-    setProducts(data || []);
-  } catch (err) {
-    console.error("ERROR:", err);
-    setError("Gagal memuat produk");
-  } finally {
-    setLoading(false);
-  }
-};
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (bentoSection) observer.unobserve(bentoSection);
+    };
+  }, [isLoggedIn]);
 
-  const handleFilterChange = (e) => {
-    const { name, value } = e.target;
-    setFilters(prev => ({
-      ...prev,
-      [name]: value
-    }));
+  const fetchCartCount = async () => {
+    try {
+      const { cartAPI } = await import('../api/axiosConfig');
+      const response = await cartAPI.get('/cart');
+      const items = response.data.keranjang || [];
+      const count = items.reduce((total, item) => total + item.jumlah, 0);
+      setCartCount(count);
+    } catch (err) {
+      console.error("Error fetching cart count:", err);
+    }
   };
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    const params = Object.fromEntries(
-      Object.entries(filters).filter(([_, value]) => value !== '')
-    );
-    fetchProducts(params);
+  const fetchProducts = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getAllProducts();
+      setProducts(data || []);
+    } catch (err) {
+      console.error("ERROR:", err);
+      setError("Failed to load collection.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleLogout = () => {
@@ -64,149 +87,271 @@ const fetchProducts = async (params = null) => {
     navigate('/login');
   };
 
-  const isLoggedIn = !!localStorage.getItem('token');
-  const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
+  const toggleFaq = (index) => {
+    setOpenFaq(openFaq === index ? null : index);
+  };
+
+  const faqs = [
+    { q: "shipping & delivery", a: "complimentary shipping on all domestic orders. international delivery available to select regions." },
+    { q: "returns & exchanges", a: "we accept returns on unopened vessels within 30 days of receipt. due to the intimate nature of fragrance, opened bottles cannot be returned." },
+    { q: "sustainability", a: "our ingredients are ethically harvested and our glass vessels are crafted from recycled materials, designed to be kept forever." },
+  ];
 
   return (
     <div className="home-container">
-      {/* Hero Section */}
-      <div className="hero-section" style={{ backgroundImage: `url(${heroBg})` }}>
-        <nav className="hero-navbar">
-           <div className="nav-logo">PERFUME-MODE</div>
-           <div className="nav-center-pills">
-              <Link to="#new" className="pill-link">Terbaru</Link>
-              <Link to="#products" className="pill-link active-pill">Produk</Link>
-              <Link to="#sale" className="pill-link">Diskon</Link>
-           </div>
-           <div className="nav-right-pills">
-              <Link to="/support" className="pill-link">Bantuan</Link>
-              <Link to="/cart" className="pill-link cart-pill">Keranjang <span className="cart-badge">7</span></Link>
-              {isLoggedIn ? (
-                 <button onClick={handleLogout} className="pill-link logout-pill">Logout</button>
-              ) : (
-                 <Link to="/login" className="pill-link">Login</Link>
-              )}
-           </div>
-        </nav>
-        
-        <div className="hero-content-wrapper">
-           <h1 className="hero-title">Unique beauty<br/>experience</h1>
-           
-           <p className="hero-subtitle-top">
-             Lini parfum kami diciptakan untuk mereka yang menghargai individualitas.<br/>
-             Setiap aroma adalah harmoni nada-nada istimewa yang menekankan gaya dan suasana hati Anda.
-           </p>
-           
-           <button className="btn-catalog">Lihat Katalog</button>
-           
-           <p className="hero-subtitle-bottom">
-             Kami hanya menggunakan bahan-bahan alami dan teknologi terdepan untuk menciptakan parfum yang bertahan sepanjang hari bersama Anda.
-           </p>
-           
-           <div className="hero-cards">
-              {/* Glassmorphism Card */}
-              <div className="hero-card glass-card">
-                 <h3>Desert Breeze</h3>
-                 <p>Ini adalah pilihan bagi mereka yang berjuang untuk kesempurnaan</p>
-                 <div className="price">Rp 2.449.000</div>
+      {/* 1. TOP NAVBAR */}
+      <nav className={`architectural-navbar ${scrolled ? 'scrolled' : ''}`}>
+        <div className="nav-left">
+          <Link to="/" className="nav-brand">
+            <div className="hmns-logo-small">
+              <div className="h-char">
+                <span className="h-bar"></span>
+                H
               </div>
-              
-              {/* Solid White Card */}
-              <div className="hero-card solid-card">
-                 <img src={productCardImg} alt="Desert Breeze" className="card-product-img"/>
-                 <div className="card-arrow">↗</div>
-              </div>
-              
-              {/* Video Thumbnail Card */}
-              <div className="hero-card video-card">
-                 <img src={videoThumb} alt="Video Thumbnail" className="card-video-img"/>
-                 <div className="play-btn">▶</div>
-              </div>
-           </div>
+              <span>M</span>
+              <span>N</span>
+              <span>S</span>
+            </div>
+          </Link>
         </div>
-      </div>
+        <div className="nav-center">
+          <Link to="/catalog" className="nav-link">catalog</Link>
+          <Link to="/promo" className="nav-link">promo</Link>
+        </div>
+        <div className="nav-right">
+          <button className="icon-btn" aria-label="Search"><Search size={18} strokeWidth={1.5} /></button>
+          <Link to="/cart" className="icon-btn cart-btn" aria-label="Cart">
+            <ShoppingBag size={18} strokeWidth={1.5} />
+            {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
+          </Link>
+        </div>
+      </nav>
 
-      {/* Filter Section */}
-      <div className="filter-section">
-        <h2>Filter Produk</h2>
-        <form onSubmit={handleSearch} className="filter-form">
-          <input
-            type="text"
-            name="q"
-            placeholder="Cari produk..."
-            value={filters.q}
-            onChange={handleFilterChange}
-          />
-          <input
-            type="text"
-            name="brand"
-            placeholder="Brand"
-            value={filters.brand}
-            onChange={handleFilterChange}
-          />
-          <input
-            type="text"
-            name="kategori"
-            placeholder="Kategori"
-            value={filters.kategori}
-            onChange={handleFilterChange}
-          />
-          <input
-            type="number"
-            name="minPrice"
-            placeholder="Harga Min"
-            value={filters.minPrice}
-            onChange={handleFilterChange}
-          />
-          <input
-            type="number"
-            name="maxPrice"
-            placeholder="Harga Max"
-            value={filters.maxPrice}
-            onChange={handleFilterChange}
-          />
-          <button type="submit">Cari</button>
-        </form>
-      </div>
+      {/* 2. HERO SECTION */}
+      <section className="hero-section">
+        <img src={heroImage} alt="Hero" className="hero-image" />
+        <div className="hero-content">
+          <h1 className="hero-title">
+            <span className="hero-subtitle">Elevate Everyday Living</span>
+          </h1>
+        </div>
+      </section>
 
-      {/* Products Section */}
-      <div className="home-content">
-        <h2>Produk Parfum</h2>
+      {/* 2.5. BENTO GRID SECTION */}
+      <section className={`bento-section ${bentoVisible ? 'animate' : ''}`}>
+        <div className="bento-grid">
+          {/* Card 1: Tall Left (1 col, 2 rows) */}
+          <div className="bento-card bento-tall">
+            <div className="bento-bg" style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1616949755610-8c9bbc08f138?q=80&w=800&auto=format&fit=crop")' }}></div>
+            <span className="bento-label">best seller</span>
+            <button className="bento-arrow"><ArrowRight size={16} strokeWidth={2} /></button>
+          </div>
 
-        {loading && <p className="loading">Memuat produk...</p>}
-        {error && <p className="error">{error}</p>}
+          {/* Card 2: Tall Middle (1 col, 2 rows) */}
+          <div className="bento-card bento-tall">
+            <div className="bento-bg" style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1590736704728-f4730bb30770?q=80&w=800&auto=format&fit=crop")' }}></div>
+            <span className="bento-label">men's collection</span>
+            <button className="bento-arrow"><ArrowRight size={16} strokeWidth={2} /></button>
+          </div>
 
-        {!loading && products.length === 0 && (
-          <p className="no-products">Tidak ada produk yang ditemukan</p>
-        )}
+          {/* Card 3: Wide Top Right (2 cols, 1 row) */}
+          <div className="bento-card bento-wide">
+            <div className="bento-bg" style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?q=80&w=800&auto=format&fit=crop")' }}></div>
+            <span className="bento-label">women's collection</span>
+            <button className="bento-arrow"><ArrowRight size={16} strokeWidth={2} /></button>
+          </div>
 
-        <div className="products-grid">
-          {products.map(product => (
-            <div key={product.id} className="product-card">
-              {product.gambar && (
-                <img
-                  src={`http://localhost:5002/uploads/${product.gambar}`}
-                  alt={product.nama_parfum}
-                  className="product-image"
-                />
-              )}
-              <div className="product-info">
-                <h3>{product.nama_parfum}</h3>
-                <p className="brand">{product.brand}</p>
-                <p className="kategori">{product.kategori}</p>
-                <p className="harga">Rp {parseFloat(product.harga).toLocaleString('id-ID') || 0}</p>
-                <p className="deskripsi">{product.deskripsi}</p>
-                <Link
-                  to={`/product/${product.id}`}
-                  className="detail-btn"
-                >
-                  Lihat Detail
-                </Link>
+          {/* Card 4: Wide Middle Right (2 cols, 1 row) */}
+          <a href="https://www.instagram.com/hmns.id/" target="_blank" rel="noopener noreferrer" className="bento-card bento-wide-white" style={{ textDecoration: 'none' }}>
+            <div className="bento-bg" style={{ backgroundColor: 'var(--ivory-bg)' }}></div>
+            <span className="bento-label" style={{ color: 'var(--deep-black)' }}>instagram</span>
+            <button className="bento-arrow bento-arrow-green" style={{ color: 'var(--earthy-brown)' }}><ArrowRight size={16} strokeWidth={2} /></button>
+          </a>
+        </div>
+      </section>
+
+
+      {/* 3. INTRO BRAND SECTION */}
+      <section className="intro-section">
+        <div className="intro-top">
+          <h2 className="intro-title">timeless<br />fragrances</h2>
+          <div className="intro-text-wrapper">
+            <p className="intro-desc">
+              each mykonos creation is more than a scent. it is a dialogue between skin, architecture, and light — designed to belong, to endure, to inspire.
+            </p>
+            <div className="intro-meta">
+              <span className="asterisk">✺</span>
+              <span>collection i — france</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. FEATURED STORY */}
+      <section className="story-section">
+        <div className="story-banner-wrapper">
+          <div className="story-content">
+            <span className="story-subtitle">ROOM x HMNS</span>
+            <h2 className="story-title">A ROOM FULL OF IDEAS</h2>
+            <div className="story-desc">
+              a perfect balance of aromatic lavender, crisp lime, and warm woods. crafted to evoke the essence of timeless memories.
+            </div>
+          </div>
+          <div className="story-image-container">
+            <img
+              src={farhamptonImg}
+              alt="Room x HMNS Campaign"
+              className="story-image"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 5. BEST SELLER (PRODUCTS) */}
+      <section id="collection" className="products-section">
+        <div className="section-header">
+          <h2 className="section-title">curated<br />objects</h2>
+          <Link to="/shop" className="section-link">view all artifacts</Link>
+        </div>
+
+        {loading && <p style={{ color: '#888' }}>curating collection...</p>}
+        {error && <p style={{ color: '#888' }}>{error}</p>}
+
+        <div className="product-grid">
+          {products.slice(0, 3).map((product, index) => {
+            const displayImages = [product1, product2, product3];
+            return (
+              <Link to={`/product/${product.id}`} key={product.id} className="editorial-card">
+                <div className="card-image-wrapper">
+                  <img src={displayImages[index]} alt={product.nama_parfum} onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1594035910387-fea47794261f?q=80&w=400&auto=format&fit=crop"; }} />
+                </div>
+                <div className="card-content">
+                  <span className="card-brand">{product.brand || 'HMNS'}</span>
+                  <h3 className="card-title">{product.nama_parfum}</h3>
+                  <span className="card-price">rp {parseFloat(product.harga).toLocaleString('id-ID')}</span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 6. CATEGORY CAMPAIGNS */}
+      <section className="campaign-section">
+        {/* For Her */}
+        <div className="campaign-block">
+          <div className="campaign-image">
+            <img src="https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?q=80&w=1887&auto=format&fit=crop" alt="For Her" />
+          </div>
+          <div className="campaign-info">
+            <span className="campaign-label">01 — for her</span>
+            <h2 className="campaign-title">floral<br />symphony</h2>
+            <p className="campaign-desc">a delicate balance of blooming jasmine and rare orchids, wrapped in a warm embrace of vanilla. an ode to modern femininity and grace.</p>
+            <Link to="/category/women" className="campaign-btn">explore collection</Link>
+          </div>
+        </div>
+
+        {/* For Him */}
+        <div className="campaign-block reverse">
+          <div className="campaign-image">
+            <img src="https://images.unsplash.com/photo-1590736704728-f4730bb30770?q=80&w=2070&auto=format&fit=crop" alt="For Him" />
+          </div>
+          <div className="campaign-info">
+            <span className="campaign-label">02 — for him</span>
+            <h2 className="campaign-title">noir<br />intense</h2>
+            <p className="campaign-desc">bold, unapologetic, and fiercely refined. notes of smoky oud, aged leather, and spicy cardamom define the structural foundation of the modern gentleman.</p>
+            <Link to="/category/men" className="campaign-btn">explore collection</Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. FRAGRANCE NOTES */}
+      <section className="notes-section">
+        <div className="notes-container">
+          <div className="notes-header">
+            <h2>olfactory<br />blueprint</h2>
+          </div>
+          <div className="notes-list">
+            <div className="note-item">
+              <div className="note-label"><span>madagascan vanilla</span> <span>40%</span></div>
+              <div className="note-bar-bg"><div className="note-bar-fill" style={{ width: '40%' }}></div></div>
+            </div>
+            <div className="note-item">
+              <div className="note-label"><span>oud wood</span> <span>30%</span></div>
+              <div className="note-bar-bg"><div className="note-bar-fill" style={{ width: '30%' }}></div></div>
+            </div>
+            <div className="note-item">
+              <div className="note-label"><span>bulgarian rose</span> <span>20%</span></div>
+              <div className="note-bar-bg"><div className="note-bar-fill" style={{ width: '20%' }}></div></div>
+            </div>
+            <div className="note-item">
+              <div className="note-label"><span>ambergris</span> <span>10%</span></div>
+              <div className="note-bar-bg"><div className="note-bar-fill" style={{ width: '10%' }}></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. FAQ */}
+      <section className="faq-section">
+        <h2 className="faq-title">inquiries</h2>
+        <div className="faq-list">
+          {faqs.map((faq, index) => (
+            <div key={index} className={`faq-item ${openFaq === index ? 'open' : ''}`} onClick={() => toggleFaq(index)}>
+              <div className="faq-question">
+                {faq.q}
+                <span className="faq-icon">{openFaq === index ? '−' : '+'}</span>
+              </div>
+              <div className="faq-answer">
+                <div className="faq-answer-inner">
+                  {faq.a}
+                </div>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
+
+      {/* 9. FOOTER */}
+      <footer className="editorial-footer">
+        <div className="footer-top">
+          <div className="footer-col">
+            <h3>HMNS</h3>
+            <form className="newsletter-form" onSubmit={(e) => e.preventDefault()}>
+              <input type="email" placeholder="join our journal" required />
+              <button type="submit">→</button>
+            </form>
+          </div>
+          <div className="footer-col">
+            <h3>collection</h3>
+            <ul className="footer-links">
+              <li><Link to="/shop">all fragrances</Link></li>
+              <li><Link to="/category/women">for her</Link></li>
+              <li><Link to="/category/men">for him</Link></li>
+              <li><Link to="/category/unisex">unisex</Link></li>
+              <li><Link to="/discovery">discovery set</Link></li>
+            </ul>
+          </div>
+          <div className="footer-col">
+            <h3>house</h3>
+            <ul className="footer-links">
+              <li><Link to="/about">atelier</Link></li>
+              <li><Link to="/ingredients">materials</Link></li>
+              <li><Link to="/contact">contact</Link></li>
+              <li><Link to="/faq">faq</Link></li>
+            </ul>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <div className="copyright">
+            © {new Date().getFullYear()} HMNS parfum. all rights reserved.
+          </div>
+          <div className="footer-socials">
+            <a href="https://instagram.com">instagram</a>
+            <a href="https://pinterest.com">pinterest</a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
