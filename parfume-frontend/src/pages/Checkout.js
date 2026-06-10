@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { cartAPI } from '../api/axiosConfig';
+import { useSocket, useOrderRoom } from '../hooks/useSocket';
 import '../styles/Checkout.css';
 
 const Checkout = () => {
@@ -16,8 +17,22 @@ const Checkout = () => {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
+  // === SOCKET.IO: State untuk real-time payment status ===
+  const [orderId, setOrderId] = useState(null);
+  const [paymentStatus, setPaymentStatus] = useState(null);
+  const [checkoutDone, setCheckoutDone] = useState(false);
+
   const isLoggedIn = !!localStorage.getItem('token');
   const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
+
+  // === SOCKET.IO: Join order room saat ada orderId ===
+  useOrderRoom(orderId);
+
+  // === SOCKET.IO: Listen payment status update ===
+  useSocket('payment_status_update', useCallback((data) => {
+    console.log('[Checkout] Received payment_status_update:', data);
+    setPaymentStatus(data.status);
+  }, []), { enabled: !!orderId });
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -73,8 +88,11 @@ const Checkout = () => {
         total: calculateTotal()
       });
 
-      alert('Pesanan berhasil dibuat! Nomor pesanan: ' + response.data.nomor_pesanan);
-      navigate('/');
+      // Simpan orderId untuk listen Socket.IO payment updates
+      const newOrderId = response.data.order_id || response.data.nomor_pesanan;
+      setOrderId(newOrderId);
+      setCheckoutDone(true);
+      setPaymentStatus('pending');
     } catch (err) {
       console.error('Error during checkout:', err);
       setError(err.response?.data?.message || 'Checkout gagal');
@@ -83,7 +101,99 @@ const Checkout = () => {
     }
   };
 
+  // === Helper: Label dan styling status pembayaran ===
+  const getPaymentStatusInfo = (status) => {
+    switch (status) {
+      case 'success':
+        return { 
+          label: 'Pembayaran Berhasil ✅', 
+          className: 'payment-success',
+          description: 'Terima kasih! Pembayaran Anda telah berhasil diproses.',
+          icon: '🎉'
+        };
+      case 'failed':
+        return { 
+          label: 'Pembayaran Gagal ❌', 
+          className: 'payment-failed',
+          description: 'Pembayaran gagal atau kadaluarsa. Silakan coba lagi.',
+          icon: '😔'
+        };
+      case 'pending':
+      default:
+        return { 
+          label: 'Menunggu Pembayaran ⏳', 
+          className: 'payment-pending',
+          description: 'Silakan selesaikan pembayaran Anda. Status akan diperbarui secara otomatis.',
+          icon: '⏳'
+        };
+    }
+  };
+
   if (loading) return <div className="loading">Memuat checkout...</div>;
+
+  // === TAMPILAN SETELAH CHECKOUT: Real-time Payment Status ===
+  if (checkoutDone && orderId) {
+    const statusInfo = getPaymentStatusInfo(paymentStatus);
+
+    return (
+      <div className="checkout-container">
+        <div className="payment-status-container" id="payment-status-page">
+          <div className={`payment-status-card ${statusInfo.className}`}>
+            <div className="payment-status-icon">{statusInfo.icon}</div>
+            <h2 className="payment-status-title">{statusInfo.label}</h2>
+            <p className="payment-status-description">{statusInfo.description}</p>
+            
+            <div className="payment-order-info">
+              <div className="info-row">
+                <span className="info-label">Nomor Pesanan:</span>
+                <span className="info-value">#{orderId}</span>
+              </div>
+              <div className="info-row">
+                <span className="info-label">Total Bayar:</span>
+                <span className="info-value">Rp {calculateTotal()?.toLocaleString('id-ID') || 0}</span>
+              </div>
+              <div className="info-row">
+                <span className="info-label">Status:</span>
+                <span className={`info-value status-text ${statusInfo.className}`}>
+                  {statusInfo.label}
+                </span>
+              </div>
+            </div>
+
+            {paymentStatus === 'pending' && (
+              <div className="payment-waiting-indicator">
+                <div className="pulse-dot"></div>
+                <span>Menunggu konfirmasi pembayaran secara real-time...</span>
+              </div>
+            )}
+
+            <div className="payment-status-actions">
+              {paymentStatus === 'success' && (
+                <Link to="/" className="continue-shopping-btn">
+                  🛍️ Lanjutkan Belanja
+                </Link>
+              )}
+              {paymentStatus === 'failed' && (
+                <>
+                  <Link to="/cart" className="continue-shopping-btn">
+                    🛒 Kembali ke Keranjang
+                  </Link>
+                  <Link to="/" className="continue-shopping-btn secondary">
+                    🏠 Ke Beranda
+                  </Link>
+                </>
+              )}
+              {paymentStatus === 'pending' && (
+                <Link to="/" className="continue-shopping-btn secondary">
+                  🏠 Kembali ke Beranda
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (cartItems.length === 0) {
     return (

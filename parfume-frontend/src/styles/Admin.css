@@ -386,3 +386,104 @@
 .form-actions .admin-btn-outline:hover {
   background: #e0e0e0;
 }
+
+/* ===============================
+   SOCKET.IO STATUS INDICATOR
+   =============================== */
+
+.admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.socket-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.socket-status.connected {
+  background: rgba(34, 197, 94, 0.1);
+  color: #16a34a;
+}
+
+.socket-status.disconnected {
+  background: rgba(245, 158, 11, 0.1);
+  color: #d97706;
+}
+
+.socket-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.socket-status.connected .socket-status-dot {
+  background: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.5);
+}
+
+.socket-status.disconnected .socket-status-dot {
+  background: #f59e0b;
+  animation: socketPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes socketPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.socket-status-text {
+  white-space: nowrap;
+}
+
+/* ===============================
+   BADGE COUNTER (Nav Item)
+   =============================== */
+
+.admin-link {
+  position: relative;
+}
+
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  background: #ef4444;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 10px;
+  margin-left: 8px;
+  animation: badgePop 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes badgePop {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+/* ===============================
+   NEW ORDER ROW HIGHLIGHT
+   =============================== */
+
+.new-order-row {
+  animation: highlightRow 2s ease-out;
+}
+
+@keyframes highlightRow {
+  0% { background-color: rgba(139, 92, 246, 0.2); }
+  100% { background-color: transparent; }
+}
+
