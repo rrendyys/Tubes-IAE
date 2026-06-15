@@ -1,0 +1,267 @@
+/* ================= PRODUCT DETAIL PAGE BACKGROUND ================= */
+
+.product-detail-container {
+  font-family: 'Poppins', sans-serif;
+  color: white;
+
+  background:
+    linear-gradient(rgba(5, 7, 13, 0.85), rgba(5, 7, 13, 0.95)),
+    url("https://images.unsplash.com/photo-1578321272176-b7bbc0679853?q=80&w=1920&auto=format&fit=crop");
+
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+
+  min-height: 100vh;
+  padding: 80px 100px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* gold glow (luxury aura) */
+.product-detail-container::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+
+  background: radial-gradient(circle at 25% 20%, rgba(198, 168, 90, 0.15), transparent 50%);
+  filter: blur(100px);
+
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* soft blur layer biar background nggak ganggu */
+.product-detail-container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ================= LAYOUT ================= */
+
+.product-detail {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 60px;
+
+  background: rgba(10, 12, 18, 0.15);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+
+  padding: 50px;
+  border-radius: 20px;
+
+  border: 1px solid rgba(255, 255, 255, 0.05);
+
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.7),
+    inset 0 0 40px rgba(255, 255, 255, 0.02);
+}
+
+/* ================= IMAGE ================= */
+
+.product-detail-image {
+  width: 100%;
+  border-radius: 20px;
+}
+
+/* ================= TEXT ================= */
+
+.small-title {
+  color: #c6a85a;
+  letter-spacing: 3px;
+  font-size: 12px;
+}
+
+h1 {
+  font-size: 50px;
+  margin: 10px 0;
+}
+
+.product-meta p {
+  margin: 4px 0;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.product-deskripsi {
+  margin-top: 15px;
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.6;
+}
+
+/* ================= NOTES ================= */
+
+.fragrance-notes {
+  margin-top: 30px;
+}
+
+.fragrance-notes h4 {
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: #c6a85a;
+  margin-bottom: 25px;
+}
+
+.accords-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.accord-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.accord-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.accord-name {
+  color: #e6d3a3;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.accord-percent {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* progress bar */
+.progress-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #c6a85a, #f0e6c2);
+  box-shadow: 0 0 8px rgba(198, 168, 90, 0.3);
+  animation: fillAnim 1s ease;
+}
+
+.accord-item:hover .progress-fill {
+  filter: brightness(1.2);
+  box-shadow: 0 0 12px rgba(198, 168, 90, 0.5);
+}
+
+@keyframes fillAnim {
+  from {
+    width: 0;
+  }
+}
+
+/* ================= PRICE ================= */
+
+.product-price h2 {
+  color: #c6a85a;
+  font-size: 40px;
+  margin-top: 20px;
+}
+
+/* ================= QUANTITY ================= */
+
+.quantity-controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.quantity-controls button {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  cursor: pointer;
+}
+
+.quantity-controls input {
+  width: 50px;
+  text-align: center;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: white;
+}
+
+/* ================= BUTTON ================= */
+
+.add-to-cart-btn {
+  margin-top: 20px;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+
+  background: linear-gradient(135deg, #c6a85a, #f0e6c2);
+  color: black;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition: all 0.3s ease;
+}
+
+.add-to-cart-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(198, 168, 90, 0.4);
+}
+
+/* ================= BACK LINK ================= */
+
+.back-link {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  margin-bottom: 20px;
+  color: rgba(255, 255, 255, 0.6);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: #c6a85a;
+}
+
+/* ================= ALERT ================= */
+
+.error-message {
+  margin-top: 10px;
+  color: #ff6b6b;
+}
+
+.success-message {
+  margin-top: 10px;
+  color: #6bffb0;
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media (max-width: 900px) {
+  .product-detail {
+    grid-template-columns: 1fr;
+  }
+
+  .product-detail-container {
+    padding: 40px 20px;
+  }
+
+  h1 {
+    font-size: 32px;
+  }
+}

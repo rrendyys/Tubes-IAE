@@ -1,0 +1,197 @@
+/* ============================= */
+/* 🔥 RESET */
+/* ============================= */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+
+/* ============================= */
+/* 🤍 BACKGROUND PUTIH */
+/* ============================= */
+
+.auth-container {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  background: #ffffff;
+  /* 🔥 FULL PUTIH */
+}
+
+
+/* ============================= */
+/* 📦 CONTAINER (GLASS + GLOW) */
+/* ============================= */
+
+.auth-box {
+  width: 100%;
+  max-width: 400px;
+  padding: 40px 30px;
+
+  border-radius: 25px;
+
+  /* 🔥 GLASS HALUS */
+  background: rgba(255, 255, 255, 0.7);
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  border: 1px solid rgba(255, 170, 100, 0.4);
+
+  /* 🔥 GLOW ELEGAN */
+  box-shadow:
+    0 10px 25px rgba(0, 0, 0, 0.05),
+    0 0 25px rgba(255, 140, 0, 0.25);
+
+  text-align: center;
+  transition: 0.3s;
+}
+
+.auth-box:hover {
+  transform: scale(1.01);
+}
+
+
+/* ============================= */
+/* 🧾 TEXT */
+/* ============================= */
+
+.auth-title {
+  font-size: 32px;
+  font-weight: bold;
+  margin-bottom: 30px;
+  color: #222;
+}
+
+.auth-subtitle {
+  margin-bottom: 20px;
+  color: #666;
+}
+
+
+/* ============================= */
+/* 📥 FORM */
+/* ============================= */
+
+.form-group {
+  text-align: left;
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  font-weight: 600;
+  display: block;
+  margin-bottom: 6px;
+  color: #333;
+}
+
+
+/* ============================= */
+/* ✨ INPUT */
+/* ============================= */
+
+.form-group input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+
+  background: #ffffff;
+
+  border: 1px solid #ddd;
+
+  outline: none;
+  font-size: 14px;
+}
+
+.form-group input::placeholder {
+  color: #888;
+}
+
+.form-group input:focus {
+  border-color: #ff8a00;
+}
+
+
+/* ============================= */
+/* ⚙️ OPTIONS */
+/* ============================= */
+
+.options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.forgot-link {
+  color: #ff6600;
+  text-decoration: none;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}
+
+
+/* ============================= */
+/* 🔘 BUTTON */
+/* ============================= */
+
+.submit-btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+
+  background: linear-gradient(90deg, #ff8c00, #ff3d5a);
+  color: white;
+
+  font-weight: bold;
+  font-size: 16px;
+
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.submit-btn:hover {
+  opacity: 0.9;
+}
+
+
+/* ============================= */
+/* ❌ ERROR */
+/* ============================= */
+
+.error-message {
+  background: #ffe5e5;
+  color: red;
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 15px;
+}
+
+
+/* ============================= */
+/* 🔗 LINK */
+/* ============================= */
+
+.auth-link {
+  margin-top: 20px;
+  font-size: 14px;
+  color: #333;
+}
+
+.auth-link a {
+  color: #ff3d5a;
+  text-decoration: none;
+}
+
+.auth-link a:hover {
+  text-decoration: underline;
+}

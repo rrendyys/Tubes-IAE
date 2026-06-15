@@ -1,9 +1,21 @@
 const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
 const mysql = require('mysql2');
 const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
 const app = express();
+const server = http.createServer(app);
+
+// Socket.IO Setup dengan CORS
+const io = new Server(server, {
+    cors: {
+        origin: '*',
+        methods: ['GET', 'POST']
+    }
+});
+
 app.use(express.json());
 
 const cors = require('cors');
@@ -103,6 +115,7 @@ app.delete('/cart/:id', authenticateToken, (req, res) => {
 // 5. CHECKOUT (Buat Pesanan)
 app.post('/orders/checkout', authenticateToken, (req, res) => {
     const userId = req.user.id;
+    const userName = req.user.nama || 'Customer';
     const getCartQuery = `
         SELECT c.product_id, c.quantity, p.harga 
         FROM cart c JOIN perfumes p ON c.product_id = p.id 
@@ -127,6 +140,19 @@ app.post('/orders/checkout', authenticateToken, (req, res) => {
 
                 db.query('DELETE FROM cart WHERE user_id = ?', [userId], () => {
                     res.json({ message: "Checkout berhasil!", order_id: orderId, total_bayar: totalHarga });
+
+                    // === SOCKET.IO: Emit event pesanan baru ke admin ===
+                    const orderData = {
+                        id: orderId,
+                        order_id: orderId,
+                        user_id: userId,
+                        customer_name: userName,
+                        total_harga: totalHarga,
+                        status: 'Pending',
+                        created_at: new Date().toISOString()
+                    };
+                    io.to('admin_room').emit('new_order', orderData);
+                    console.log(`[Socket.IO] Emitted new_order #${orderId} to admin_room`);
                 });
             });
         });
@@ -262,11 +288,69 @@ app.post('/payments/notification', (req, res) => {
             db.query(query, [finalStatus, orderId], (err, result) => {
                 if (err) return res.status(500).json({ error: err.message });
                 res.status(200).send('OK');
+
+                // === SOCKET.IO: Emit status pembayaran ke user yang terkait ===
+                const paymentData = {
+                    order_id: orderId,
+                    status: finalStatus,
+                    transaction_status: transactionStatus,
+                    updated_at: new Date().toISOString()
+                };
+                io.to(`order_${orderId}`).emit('payment_status_update', paymentData);
+                console.log(`[Socket.IO] Emitted payment_status_update to order_${orderId}: ${finalStatus}`);
+
+                // Juga kirim ke admin room
+                io.to('admin_room').emit('order_status_changed', paymentData);
+                console.log(`[Socket.IO] Emitted order_status_changed to admin_room`);
             });
         });
 });
 
+// ========================
+// SOCKET.IO EVENT HANDLERS
+// ========================
+io.on('connection', (socket) => {
+    console.log(`[Socket.IO] Client connected: ${socket.id}`);
+
+    // Admin join room
+    socket.on('join_admin', () => {
+        socket.join('admin_room');
+        console.log(`[Socket.IO] ${socket.id} joined admin_room`);
+    });
+
+    // Admin leave room
+    socket.on('leave_admin', () => {
+        socket.leave('admin_room');
+        console.log(`[Socket.IO] ${socket.id} left admin_room`);
+    });
+
+    // User join order room (untuk listen status pembayaran)
+    socket.on('join_order_room', (orderId) => {
+        const room = `order_${orderId}`;
+        socket.join(room);
+        console.log(`[Socket.IO] ${socket.id} joined ${room}`);
+    });
+
+    // User leave order room
+    socket.on('leave_order_room', (orderId) => {
+        const room = `order_${orderId}`;
+        socket.leave(room);
+        console.log(`[Socket.IO] ${socket.id} left ${room}`);
+    });
+
+    // Handle disconnect
+    socket.on('disconnect', (reason) => {
+        console.log(`[Socket.IO] Client disconnected: ${socket.id} (${reason})`);
+    });
+
+    // Handle error
+    socket.on('error', (error) => {
+        console.error(`[Socket.IO] Error from ${socket.id}:`, error.message);
+    });
+});
+
 const PORT = 5003;
-app.listen(PORT, () => {
+server.listen(PORT, () => {
     console.log(`Cart service running on port ${PORT}`);
+    console.log(`[Socket.IO] WebSocket server ready on port ${PORT}`);
 });
