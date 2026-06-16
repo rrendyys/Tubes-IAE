@@ -35,8 +35,7 @@ body {
 }
 
 .home-container {
-  max-width: 1536px; /* Provides breathing room on very wide screens */
-  margin: 0 auto;
+  width: 100%;
   background-color: var(--ivory-bg);
   color: var(--deep-black);
   min-height: 100vh;
@@ -52,7 +51,6 @@ body {
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 1536px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -68,7 +66,6 @@ body {
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 1536px; /* Match the container */
   background: rgba(247, 245, 240, 0.95);
   backdrop-filter: blur(10px);
   padding: 1.5rem 8rem;
@@ -160,15 +157,18 @@ body {
 .hero-section {
   position: relative;
   width: 100%;
+  height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: #111;
+  overflow: hidden;
 }
 
 .hero-image {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
   display: block;
   animation: heroReveal 2s ease-out forwards;
 }

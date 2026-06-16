@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getAllProducts } from "../api/productService";
+import { API_ENDPOINTS } from '../api/axiosConfig';
 import { Search, Heart, ShoppingBag, User, LogOut, ArrowRight, Plus, Minus } from 'lucide-react';
 import heroImage from '../assets/windowtrain.png';
 import farhamptonImg from '../assets/3BotolHMNS.jpeg';
@@ -219,11 +220,16 @@ const Home = () => {
 
         <div className="product-grid">
           {products.slice(0, 3).map((product, index) => {
-            const displayImages = [product1, product2, product3];
+            const fallbackImage = [product1, product2, product3][index] || "https://images.unsplash.com/photo-1594035910387-fea47794261f?q=80&w=400&auto=format&fit=crop";
+            const imageUrl = product.gambar ? `${API_ENDPOINTS.PRODUCT}/uploads/${product.gambar}` : fallbackImage;
             return (
               <Link to={`/product/${product.id}`} key={product.id} className="editorial-card">
                 <div className="card-image-wrapper">
-                  <img src={displayImages[index]} alt={product.nama_parfum} onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1594035910387-fea47794261f?q=80&w=400&auto=format&fit=crop"; }} />
+                  <img 
+                    src={imageUrl} 
+                    alt={product.nama_parfum} 
+                    onError={(e) => { e.target.src = fallbackImage; }} 
+                  />
                 </div>
                 <div className="card-content">
                   <span className="card-brand">{product.brand || 'HMNS'}</span>

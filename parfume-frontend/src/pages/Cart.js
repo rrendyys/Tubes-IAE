@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { cartAPI } from '../api/axiosConfig';
+import { useNavigate } from 'react-router-dom';
+import { cartAPI, API_ENDPOINTS } from '../api/axiosConfig';
 import '../styles/Cart.css';
 
 const Cart = () => {
@@ -16,23 +16,17 @@ const Cart = () => {
       navigate('/login');
       return;
     }
-
     fetchCart();
   }, [isLoggedIn, navigate]);
 
   const fetchCart = async () => {
     setLoading(true);
     setError('');
-
     try {
       const response = await cartAPI.get('/cart');
-      setCartItems(response.data.keranjang || []);
+      setCartItems(response.data.items || []);
     } catch (err) {
-      console.error(err);
-      setError(
-        err.response?.data?.message ||
-        'Failed to load your luxury collection'
-      );
+      setError(err.response?.data?.message || 'Failed to load your luxury collection');
     } finally {
       setLoading(false);
     }
@@ -40,226 +34,100 @@ const Cart = () => {
 
   const handleUpdateQuantity = async (itemId, newQuantity) => {
     if (newQuantity < 1) return;
-
     try {
-      await cartAPI.put(`/cart/${itemId}`, {
-        jumlah: newQuantity
-      });
-
+      await cartAPI.patch(`/cart/${itemId}`, { quantity: newQuantity });
       fetchCart();
     } catch (err) {
-      console.error(err);
-      setError(
-        err.response?.data?.message ||
-        'Unable to update item quantity'
-      );
+      setError('Unable to update item quantity');
     }
   };
 
   const handleRemoveItem = async (itemId) => {
-    const confirmDelete = window.confirm(
-      'Remove this perfume from your private collection?'
-    );
-
-    if (!confirmDelete) return;
-
+    if (!window.confirm('Remove this perfume from your private collection?')) return;
     try {
       await cartAPI.delete(`/cart/${itemId}`);
       fetchCart();
     } catch (err) {
-      console.error(err);
-      setError(
-        err.response?.data?.message ||
-        'Unable to remove item'
-      );
+      setError('Unable to remove item');
     }
   };
 
   const calculateTotal = () => {
     return cartItems.reduce((total, item) => {
-      return total + (item.harga * item.jumlah);
+      const harga = Number(item.harga) || 0;
+      const quantity = Number(item.quantity) || 0;
+      return total + (harga * quantity);
     }, 0);
   };
 
-  if (loading) {
-    return (
-      <div className="loading">
-        Preparing Your Luxury Perfume Experience...
-      </div>
-    );
-  }
+  if (loading) return <div className="loading">Preparing Your Luxury Perfume Experience...</div>;
 
   return (
     <div className="cart-page">
       <div className="cart-overlay">
-
-        {/* NAVBAR */}
+        
+        {/* NAVBAR - TOMBOL BACK */}
         <div className="cart-navbar">
-          <Link to="/" className="logo">
-            Luxury Perfume
-          </Link>
-
-          <div className="nav-menu">
-            <Link to="/">Home</Link>
-            <Link to="/products">Collection</Link>
-            <Link to="/cart" className="active">
-              Private Cart
-            </Link>
-          </div>
+          <button className="back-btn" onClick={() => navigate(-1)}>
+            <span className="back-icon">←</span> Back
+          </button>
         </div>
 
         {/* MAIN SECTION */}
         <div className="cart-content">
-
-          {/* LEFT SIDE */}
-          <div className="cart-left">
-            <p className="small-title">
-              DARK ROYAL ELEGANCE
-            </p>
-
-            <h1>
-              Curated <br />
-              Luxury <br />
-              Perfume
-            </h1>
-
-            <p className="desc">
-              Discover an exclusive perfume experience
-              crafted for elegance, prestige, and timeless
-              sophistication. Every scent is selected to
-              define presence, confidence, and true luxury.
-            </p>
-
-            <Link to="/" className="continue-btn">
-              Explore Collection
-            </Link>
-          </div>
-
-          {/* RIGHT SIDE */}
           <div className="cart-right">
             <div className="cart-box">
-
               <h2>Your Private Collection</h2>
 
-              {error && (
-                <div className="error-message">
-                  {error}
-                </div>
-              )}
+              {error && <div className="error-message">{error}</div>}
 
               {cartItems.length === 0 ? (
                 <div className="empty-cart">
-                  <p>
-                    Your luxury perfume collection is still empty
-                  </p>
-
-                  <Link to="/" className="shop-btn">
-                    Discover Collection
-                  </Link>
+                  <p>Your luxury perfume collection is still empty</p>
+                  <button onClick={() => navigate('/')} className="shop-btn">Discover Collection</button>
                 </div>
               ) : (
                 <>
                   <div className="cart-items">
                     {cartItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="cart-card"
-                      >
-                        {/* IMAGE */}
+                      <div key={item.id} className="cart-card">
                         <div className="item-image">
-                          {item.gambar ? (
-                            <img
-                              src={`http://localhost:5002/uploads/${item.gambar}`}
-                              alt={item.nama}
-                            />
-                          ) : (
-                            <img
-                              src="/images/fallback.jpg"
-                              alt="No image"
-                            />
-                          )}
+                          <img 
+                            src={item.gambar ? `${API_ENDPOINTS.PRODUCT}/uploads/${item.gambar}` : "/images/fallback.jpg"} 
+                            alt={item.nama_parfum || "Perfume"} 
+                            onError={(e) => { e.target.src = "/images/fallback.jpg"; }}
+                          />
                         </div>
-
-                        {/* INFO */}
                         <div className="item-info">
-                          <h3>{item.nama}</h3>
+                          <h3>{item.nama_parfum}</h3>
                           <p>{item.brand}</p>
-
-                          <span>
-                            Rp {item.harga?.toLocaleString('id-ID') || 0}
-                          </span>
                         </div>
-
-                        {/* QUANTITY */}
                         <div className="quantity-box">
-                          <button
-                            onClick={() =>
-                              handleUpdateQuantity(
-                                item.id,
-                                item.jumlah - 1
-                              )
-                            }
-                          >
-                            −
-                          </button>
-
-                          <span>{item.jumlah}</span>
-
-                          <button
-                            onClick={() =>
-                              handleUpdateQuantity(
-                                item.id,
-                                item.jumlah + 1
-                              )
-                            }
-                          >
-                            +
-                          </button>
+                          <button onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)}>−</button>
+                          <span>{item.quantity}</span>
+                          <button onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}>+</button>
                         </div>
-
-                        {/* SUBTOTAL */}
                         <div className="subtotal">
-                          Rp {(item.harga * item.jumlah)
-                            ?.toLocaleString('id-ID') || 0}
+                          Rp {(item.harga * item.quantity)?.toLocaleString('id-ID') || 0}
                         </div>
-
-                        {/* DELETE */}
-                        <button
-                          className="delete-btn"
-                          onClick={() =>
-                            handleRemoveItem(item.id)
-                          }
-                        >
-                          ✕
-                        </button>
+                        <button className="delete-btn" onClick={() => handleRemoveItem(item.id)}>✕</button>
                       </div>
                     ))}
                   </div>
 
-                  {/* SUMMARY */}
                   <div className="summary-box">
                     <div className="total-row">
                       <span>Total Investment</span>
-
-                      <strong>
-                        Rp {calculateTotal()
-                          ?.toLocaleString('id-ID') || 0}
-                      </strong>
+                      <strong>Rp {calculateTotal().toLocaleString('id-ID')}</strong>
                     </div>
-
-                    <Link
-                      to="/checkout"
-                      className="checkout-btn"
-                    >
+                    <button className="checkout-btn" onClick={() => navigate('/checkout')}>
                       Secure Checkout
-                    </Link>
+                    </button>
                   </div>
                 </>
               )}
-
             </div>
           </div>
-
         </div>
       </div>
     </div>
