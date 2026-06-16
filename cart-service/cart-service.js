@@ -78,7 +78,7 @@ app.post('/cart', authenticateToken, (req, res) => {
 app.get('/cart', authenticateToken, (req, res) => {
     const user_id = req.user.id;
     const query = `
-        SELECT cart.id, perfumes.nama_parfum, perfumes.brand, perfumes.harga, cart.quantity 
+        SELECT cart.id, perfumes.nama_parfum, perfumes.brand, perfumes.harga, perfumes.gambar, cart.quantity 
         FROM cart 
         JOIN perfumes ON cart.product_id = perfumes.id 
         WHERE cart.user_id = ?`;
