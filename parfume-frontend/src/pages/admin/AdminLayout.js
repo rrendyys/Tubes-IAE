@@ -34,15 +34,15 @@ const AdminLayout = () => {
           <h2>Admin Panel</h2>
         </div>
         <nav className="admin-nav">
-          <NavLink to="/admin/products" className={({isActive}) => isActive ? "admin-link active" : "admin-link"}>
+          <NavLink to="/admin/products" className={({ isActive }) => isActive ? "admin-link active" : "admin-link"}>
             📦 Products
           </NavLink>
-          <NavLink to="/admin/users" className={({isActive}) => isActive ? "admin-link active" : "admin-link"}>
+          <NavLink to="/admin/users" className={({ isActive }) => isActive ? "admin-link active" : "admin-link"}>
             👥 Users
           </NavLink>
-          <NavLink 
-            to="/admin/sales" 
-            className={({isActive}) => isActive ? "admin-link active" : "admin-link"}
+          <NavLink
+            to="/admin/sales"
+            className={({ isActive }) => isActive ? "admin-link active" : "admin-link"}
             onClick={handleSalesClick}
           >
             📊 Sales Report
