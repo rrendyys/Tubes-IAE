@@ -1,5 +1,7 @@
+import AdminDashboard from "../pages/admin/AdminDashboard";
 import React from 'react';
 import { Navigate } from 'react-router-dom';
+import { Route } from 'react-router-dom';
 
 const AdminRoute = ({ children }) => {
   const token = localStorage.getItem('token');

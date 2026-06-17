@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getAllProducts } from "../api/productService";
 import { API_ENDPOINTS } from '../api/axiosConfig';
-import { Search, Heart, ShoppingBag, User, LogOut, ArrowRight, Plus, Minus, Bell, LogIn } from 'lucide-react';
+import { Search, Heart, ShoppingBag, User, LogOut, ArrowRight, Plus, Minus } from 'lucide-react';
 import heroImage from '../assets/windowtrain.png';
 import farhamptonImg from '../assets/3BotolHMNS.jpeg';
 import product1 from '../assets/product1.png';
@@ -24,9 +24,6 @@ const Home = () => {
   const [scrolled, setScrolled] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
   const [bentoVisible, setBentoVisible] = useState(false);
-  const [showSearch, setShowSearch] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchAnim, setSearchAnim] = useState(false);
 
   useEffect(() => {
     fetchProducts();
@@ -119,77 +116,15 @@ const Home = () => {
           </Link>
         </div>
         <div className="nav-center">
-          <Link to="/" className="nav-link" style={{opacity: 0.6}}>home</Link>
           <Link to="/catalog" className="nav-link">catalog</Link>
           <Link to="/promo" className="nav-link">promo</Link>
         </div>
         <div className="nav-right">
-          <div className="search-container" style={{ display: 'flex', alignItems: 'center' }}>
-            {showSearch && (
-              <input 
-                type="text" 
-                className="search-input-anim"
-                placeholder="Search fragrances..." 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                autoFocus
-                style={{
-                  border: 'none',
-                  borderBottom: '1px solid var(--deep-black)',
-                  background: 'transparent',
-                  padding: '4px 8px',
-                  marginRight: '8px',
-                  outline: 'none',
-                  color: 'inherit',
-                  fontFamily: 'var(--font-body)',
-                  fontSize: '0.85rem'
-                }}
-              />
-            )}
-            <button className={`icon-btn ${searchAnim ? 'pop-anim' : ''}`} aria-label="Search" title="Search" onClick={() => {
-              setSearchAnim(true);
-              setTimeout(() => setSearchAnim(false), 300);
-              
-              setShowSearch(!showSearch);
-              if (!showSearch) {
-                setTimeout(() => document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' }), 100);
-              } else {
-                setSearchQuery('');
-              }
-            }}>
-              <Search size={18} strokeWidth={1.5} />
-            </button>
-          </div>
-          
-          {isLoggedIn ? (
-            <>
-              <Link to="/notifications" className="icon-btn" aria-label="Notifications" title="Notifications">
-                <Bell size={18} strokeWidth={1.5} />
-              </Link>
-              <Link to="/cart" className="icon-btn cart-btn" aria-label="Cart" title="Cart">
-                <ShoppingBag size={18} strokeWidth={1.5} />
-                {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
-              </Link>
-              <Link to="/profile" className="icon-btn" aria-label="Profile" title="Profile">
-                <User size={18} strokeWidth={1.5} />
-              </Link>
-              <button onClick={handleLogout} className="icon-btn" aria-label="Logout" title="Logout">
-                <LogOut size={18} strokeWidth={1.5} />
-              </button>
-            </>
-          ) : (
-            <>
-              <Link to="/cart" className="icon-btn cart-btn" aria-label="Cart" title="Cart">
-                <ShoppingBag size={18} strokeWidth={1.5} />
-              </Link>
-              <Link to="/login" className="icon-btn" aria-label="Login" title="Login">
-                <LogIn size={18} strokeWidth={1.5} />
-              </Link>
-              <Link to="/register" className="icon-btn" aria-label="Register" title="Register">
-                <User size={18} strokeWidth={1.5} />
-              </Link>
-            </>
-          )}
+          <button className="icon-btn" aria-label="Search"><Search size={18} strokeWidth={1.5} /></button>
+          <Link to="/cart" className="icon-btn cart-btn" aria-label="Cart">
+            <ShoppingBag size={18} strokeWidth={1.5} />
+            {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
+          </Link>
         </div>
       </nav>
 
@@ -284,9 +219,7 @@ const Home = () => {
         {error && <p style={{ color: '#888' }}>{error}</p>}
 
         <div className="product-grid">
-          {products
-            .filter(product => product.nama_parfum.toLowerCase().includes(searchQuery.toLowerCase()))
-            .slice(0, 3).map((product, index) => {
+          {products.slice(0, 3).map((product, index) => {
             const fallbackImage = [product1, product2, product3][index] || "https://images.unsplash.com/photo-1594035910387-fea47794261f?q=80&w=400&auto=format&fit=crop";
             const imageUrl = product.gambar ? `${API_ENDPOINTS.PRODUCT}/uploads/${product.gambar}` : fallbackImage;
             return (

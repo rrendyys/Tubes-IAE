@@ -151,6 +151,30 @@ const AdminProducts = () => {
         <h2>Products Management</h2>
         <button className="admin-btn-primary" onClick={handleOpenModal}>+ Add New Product</button>
       </div>
+
+      <div className="dashboard-stats">
+  <div className="stat-card">
+    <h4>Total Products</h4>
+    <h2>{products.length}</h2>
+  </div>
+
+  <div className="stat-card">
+    <h4>Total Categories</h4>
+    <h2>5</h2>
+  </div>
+
+  <div className="stat-card">
+    <h4>Total Stock</h4>
+    <h2>
+      {products.reduce((sum, item) => sum + (item.stock || 0), 0)}
+    </h2>
+  </div>
+
+  <div className="stat-card">
+    <h4>Status</h4>
+    <h2>Active</h2>
+  </div>
+</div>
       
       {loading ? <p>Loading products...</p> : (
         <table className="admin-table">
