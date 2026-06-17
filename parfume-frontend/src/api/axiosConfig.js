@@ -2,10 +2,10 @@ import axios from 'axios';
 
 // API Base URLs untuk setiap service
 export const API_ENDPOINTS = {
-  AUTH: 'http://localhost:5001',
-  PRODUCT: 'http://localhost:5002',
-  CART: 'http://localhost:5003',
-  NOTIFICATION: 'http://localhost:5004'
+  AUTH: 'http://localhost:5000',
+  PRODUCT: 'http://localhost:5000',
+  CART: 'http://localhost:5000',
+  NOTIFICATION: 'http://localhost:5000'
 };
 
 // Instance untuk Auth Service (Port 5001)

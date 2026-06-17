@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getAllProducts, deleteProduct, createProduct, updateProduct } from '../../api/productService';
+import { API_ENDPOINTS } from '../../api/axiosConfig';
 import '../../styles/Admin.css';
 
 const AdminProducts = () => {
@@ -170,7 +171,7 @@ const AdminProducts = () => {
               <tr key={p.id}>
                 <td>{p.id}</td>
                 <td>
-                  <img src={`http://localhost:5002/uploads/${p.gambar}`} alt={p.nama_parfum} width="50" style={{borderRadius: '4px'}} />
+                  <img src={`${API_ENDPOINTS.PRODUCT}/uploads/${p.gambar}`} alt={p.nama_parfum} width="50" style={{borderRadius: '4px'}} />
                 </td>
                 <td>{p.nama_parfum}</td>
                 <td>{p.brand}</td>

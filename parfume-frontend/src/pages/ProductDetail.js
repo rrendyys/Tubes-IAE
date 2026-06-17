@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { productAPI, cartAPI } from '../api/axiosConfig';
-import '../styles/ProductDetail.css';
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { productAPI, cartAPI, API_ENDPOINTS } from "../api/axiosConfig";
+import "../styles/ProductDetail.css";
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -10,112 +10,147 @@ const ProductDetail = () => {
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [addingToCart, setAddingToCart] = useState(false);
 
-  const isLoggedIn = !!localStorage.getItem('token');
+  const isLoggedIn = !!localStorage.getItem("token");
 
   useEffect(() => {
     fetchProductDetail();
+    setQuantity(1); // Reset kuantitas ke 1 tiap kali ganti produk
   }, [id]);
 
   const fetchProductDetail = async () => {
     try {
       setLoading(true);
       const res = await productAPI.get(`/products/${id}`);
-      // Backend returns product directly
-      const productData = res.data;
-      setProduct(productData);
-      setError('');
+      setProduct(res.data);
+      setError("");
     } catch (err) {
       console.error(err);
-      setError('Gagal memuat produk');
+      setError("Gagal memuat produk");
     } finally {
       setLoading(false);
     }
   };
 
-  /* 🔥 NORMALIZE NOTES (TOTAL 100%) */
   const normalizeNotes = (notes) => {
     if (!notes || notes.length === 0) return [];
+    const total = notes.reduce((sum, item) => sum + item.percent, 0);
+    return notes
+      .map((item) => ({
+        ...item,
+        percent: Math.round((item.percent / total) * 100),
+      }))
+      .sort((a, b) => b.percent - a.percent);
+  };
 
-    const total = notes.reduce((sum, n) => sum + n.percent, 0);
+  const getNoteColor = (noteName) => {
+    const name = noteName.toLowerCase();
+    if (name.includes("wood")) return "#8B5A2B"; 
+    if (name.includes("amber")) return "#FFBF00"; 
+    if (name.includes("rose") || name.includes("floral") || name.includes("jasmine")) return "#D4A5A5"; 
+    if (name.includes("oud") || name.includes("musk")) return "#4A4A4A"; 
+    if (name.includes("citrus") || name.includes("lemon") || name.includes("bergamot")) return "#E4A853"; 
+    if (name.includes("fresh") || name.includes("aqua")) return "#A2C2E1"; 
+    if (name.includes("vanilla") || name.includes("sweet")) return "#E6C594"; 
+    return "#122028"; 
+  };
 
-    let normalized = notes.map(n => ({
-      ...n,
-      percent: (n.percent / total) * 100
-    }));
-
-    let rounded = normalized.map(n => ({
-      ...n,
-      percent: Math.round(n.percent)
-    }));
-
-    let diff = 100 - rounded.reduce((sum, n) => sum + n.percent, 0);
-
-    if (diff !== 0 && rounded.length > 0) {
-      rounded[0].percent += diff;
+  const handleQuantityChange = (e) => {
+    const val = e.target.value.replace(/[^0-9]/g, "");
+    if (val === "") {
+      setQuantity("");
+      return;
     }
+    const num = parseInt(val, 10);
+    const maxStock = product.stok || 0;
+    
+    if (num < 1) setQuantity(1);
+    else if (num > maxStock) setQuantity(maxStock);
+    else setQuantity(num);
+  };
 
-    return rounded.sort((a, b) => b.percent - a.percent);
+  const handleBlur = () => {
+    if (quantity === "") setQuantity(1);
   };
 
   const handleAddToCart = async () => {
-    if (!isLoggedIn) return navigate('/login');
+    if (!isLoggedIn) {
+      navigate("/login");
+      return;
+    }
 
-    setAddingToCart(true);
-    setError('');
-    setSuccess('');
+    if (!product.stok || product.stok <= 0) return;
 
     try {
-      await cartAPI.post('/cart/add', {
-        produk_id: product.id,
-        jumlah: quantity
-      });
+      setAddingToCart(true);
+      setError("");
+      setSuccess("");
 
-      setSuccess('Berhasil ditambahkan ke keranjang!');
-      setTimeout(() => navigate('/cart'), 1200);
+      const token = localStorage.getItem("token");
+
+      await cartAPI.post("/cart", 
+        {
+          product_id: Number(product.id), 
+          quantity: Number(quantity)
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+
+      // 1. Tampilkan pesan sukses di screen
+      setSuccess("Berhasil menambahkan parfum ke keranjang!");
+      
+      // 2. LANGSUNG REDIRECT KE HALAMAN CART SETELAH 1 DETIK
+      setTimeout(() => {
+        navigate("/cart");
+      }, 1000);
 
     } catch (err) {
-      console.error(err);
-      setError('Gagal menambahkan ke keranjang');
+      console.error("Detail Error Backend:", err.response ? err.response.data : err.message);
+      if (err.response?.data?.message || err.response?.data?.error) {
+        setError(err.response.data.message || err.response.data.error);
+      } else {
+        setError("Gagal menambahkan produk ke keranjang.");
+      }
     } finally {
       setAddingToCart(false);
     }
   };
 
-  /* 🔥 LOADING STATE */
-  if (loading) {
-    return <div className="loading">Loading product...</div>;
-  }
+  if (loading) return <div className="loading">Loading product...</div>;
+  if (!product) return <div className="error">Produk tidak ditemukan</div>;
 
-  if (!product) {
-    return <div className="error">Produk tidak ditemukan</div>;
-  }
+  const isOutOfStock = !product.stok || product.stok <= 0;
 
-  /* 🔥 DEFAULT NOTES */
-  const notes = normalizeNotes(product.notes || [
-    { name: "Woody", percent: 40 },
-    { name: "Amber", percent: 30 },
-    { name: "Rose", percent: 20 },
-    { name: "Oud", percent: 10 }
-  ]);
+  const notes = normalizeNotes(
+    product.notes || [
+      { name: "Woody", percent: 40 },
+      { name: "Amber", percent: 30 },
+      { name: "Rose", percent: 20 },
+      { name: "Oud", percent: 10 },
+    ]
+  );
 
   return (
     <div className="product-detail-container">
+      <Link to="/" className="back-link">
+        ← BACK TO CATALOG
+      </Link>
 
-      <Link to="/" className="back-link">← Back</Link>
-
-      <div className="product-detail">
-
-        {/* IMAGE */}
+      <div className="product-card">
         <div className="product-image-section">
           <img
             src={
               product.gambar
-                ? `http://localhost:5002/uploads/${product.gambar}`
-                : "/images/fallback.jpg"   // 🔥 fallback kalau gambar kosong
+                ? `${API_ENDPOINTS.PRODUCT}/uploads/${product.gambar}`
+                : "/images/fallback.jpg"
             }
             alt={product.nama_parfum}
             className="product-detail-image"
@@ -125,76 +160,85 @@ const ProductDetail = () => {
           />
         </div>
 
-        {/* INFO */}
         <div className="product-info-section">
-
-          <p className="small-title">{product.nama_parfum?.toUpperCase()}</p>
-
-          <h1>{product.nama_parfum}</h1>
+          <p className="small-title">ROOM X HMNS</p>
+          <h1 className="product-title">{product.nama_parfum}</h1>
+          <p className="product-deskripsi">{product.deskripsi}</p>
 
           <div className="product-meta">
-            <p><strong>Brand:</strong> {product.brand}</p>
-            <p><strong>Category:</strong> {product.kategori}</p>
-            <p><strong>Stock:</strong> {product.stok}</p>
+            <p>Brand : <strong>{product.brand}</strong></p>
+            <p>Category : <strong>{product.kategori}</strong></p>
+            <p>
+              Stock :{" "}
+              <strong className={isOutOfStock ? "stock-out" : "stock-in"}>
+                {isOutOfStock ? "Out of Stock" : `${product.stok} pcs`}
+              </strong>
+            </p>
           </div>
 
-          <p className="product-deskripsi">
-            {product.deskripsi}
-          </p>
-
-          {/* 🔥 NOTES */}
           <div className="fragrance-notes">
-
-            <h4>Main Accords</h4>
-
-            <div className="accords-list">
-
-              {notes.map((n, i) => (
-                <div key={i} className="accord-item">
-
-                  <div className="accord-header">
-                    <span>{n.name}</span>
-                    <span>{n.percent}%</span>
-                  </div>
-
-                  <div className="progress-bar">
-                    <div
-                      className="progress-fill"
-                      style={{ width: `${n.percent}%` }}
-                    ></div>
-                  </div>
-
+            <h4>MAIN ACCORDS</h4>
+            {notes.map((note, index) => (
+              <div key={index} className="accord-item">
+                <div className="accord-header">
+                  <span>{note.name}</span>
+                  <span>{note.percent}%</span>
                 </div>
-              ))}
-
-            </div>
+                <div className="progress-bar">
+                  <div
+                    className="progress-fill"
+                    style={{
+                      width: `${note.percent}%`,
+                      backgroundColor: getNoteColor(note.name),
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
 
-          {/* PRICE */}
+          {/* PERUBAHAN UTAMA: Harga dikali dengan quantity secara real-time */}
           <div className="product-price">
-            <h2>Rp {product.harga?.toLocaleString('id-ID')}</h2>
+            Rp {((product.harga || 0) * (quantity || 1)).toLocaleString("id-ID")}
           </div>
 
-          {/* ALERT */}
           {error && <div className="error-message">{error}</div>}
           {success && <div className="success-message">{success}</div>}
 
-          {/* QUANTITY */}
-          <div className="quantity-controls">
-            <button onClick={() => setQuantity(Math.max(1, quantity - 1))}>−</button>
-            <input value={quantity} readOnly />
-            <button onClick={() => setQuantity(quantity + 1)}>+</button>
-          </div>
+          {!isOutOfStock && (
+            <div className="quantity-controls">
+              <button 
+                onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                disabled={quantity <= 1}
+              >
+                −
+              </button>
+              <input
+                type="text"
+                value={quantity}
+                onChange={handleQuantityChange}
+                onBlur={handleBlur}
+              />
+              <button 
+                onClick={() => setQuantity(Math.min(product.stok, quantity + 1))}
+                disabled={quantity >= product.stok}
+              >
+                +
+              </button>
+            </div>
+          )}
 
-          {/* BUTTON */}
           <button
-            onClick={handleAddToCart}
             className="add-to-cart-btn"
-            disabled={addingToCart}
+            onClick={handleAddToCart}
+            disabled={addingToCart || isOutOfStock}
           >
-            {addingToCart ? "Adding..." : "Add to Luxury Cart"}
+            {addingToCart 
+              ? "ADDING..." 
+              : isOutOfStock 
+              ? "OUT OF STOCK" 
+              : "ADD TO CART"}
           </button>
-
         </div>
       </div>
     </div>

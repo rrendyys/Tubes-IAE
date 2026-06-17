@@ -23,7 +23,7 @@ const loadSnapScript = () => {
 
     const script = document.createElement('script');
     script.src = 'https://app.sandbox.midtrans.com/snap/snap.js';
-    script.setAttribute('data-client-key', 'SB-Mid-client-v9lXDHSHi2HGqIv9');
+    script.setAttribute('data-client-key', 'Mid-client-yI0cfmgA7BUCf4Rm');
     script.onload = () => resolve(window.snap);
     script.onerror = () => reject(new Error('Failed to load Midtrans Snap.js'));
     document.head.appendChild(script);
@@ -110,7 +110,7 @@ const Checkout = () => {
 
   const calculateTotal = () => {
     return cartItems.reduce((total, item) => {
-      return total + (item.harga * item.jumlah);
+      return total + (item.harga * item.quantity);
     }, 0);
   };
 
@@ -128,10 +128,10 @@ const Checkout = () => {
       });
 
       const { order_id, total_bayar, midtrans_token, midtrans_client_key, midtrans_error } = response.data;
-      
+
       // Simpan total untuk display di status page
       totalRef.current = total_bayar || calculateTotal();
-      
+
       // Set orderId untuk Socket.IO order room
       setOrderId(order_id);
 
@@ -197,16 +197,16 @@ const Checkout = () => {
     switch (status) {
       case 'Paid':
       case 'success':
-        return { 
-          label: 'Pembayaran Berhasil ✅', 
+        return {
+          label: 'Pembayaran Berhasil ✅',
           className: 'payment-success',
           description: 'Terima kasih! Pembayaran Anda telah berhasil diproses. Pesanan sedang disiapkan.',
           icon: '🎉'
         };
       case 'Failed':
       case 'failed':
-        return { 
-          label: 'Pembayaran Gagal ❌', 
+        return {
+          label: 'Pembayaran Gagal ❌',
           className: 'payment-failed',
           description: 'Pembayaran gagal atau kadaluarsa. Silakan coba lagi.',
           icon: '😔'
@@ -214,8 +214,8 @@ const Checkout = () => {
       case 'Pending':
       case 'pending':
       default:
-        return { 
-          label: 'Menunggu Pembayaran ⏳', 
+        return {
+          label: 'Menunggu Pembayaran ⏳',
           className: 'payment-pending',
           description: 'Silakan selesaikan pembayaran Anda. Status akan diperbarui secara otomatis via real-time.',
           icon: '⏳'
@@ -236,7 +236,7 @@ const Checkout = () => {
             <div className="payment-status-icon">{statusInfo.icon}</div>
             <h2 className="payment-status-title">{statusInfo.label}</h2>
             <p className="payment-status-description">{statusInfo.description}</p>
-            
+
             <div className="payment-order-info">
               <div className="info-row">
                 <span className="info-label">Nomor Pesanan:</span>
@@ -391,11 +391,11 @@ const Checkout = () => {
             {cartItems.map(item => (
               <div key={item.id} className="summary-item">
                 <div className="item-info">
-                  <p className="item-name">{item.nama}</p>
-                  <p className="item-qty">x{item.jumlah}</p>
+                  <p className="item-name">{item.nama_parfum}</p>
+                  <p className="item-qty">x{item.quantity}</p>
                 </div>
                 <p className="item-price">
-                  Rp {(item.harga * item.jumlah)?.toLocaleString('id-ID') || 0}
+                  Rp {(item.harga * item.quantity)?.toLocaleString('id-ID') || 0}
                 </p>
               </div>
             ))}
