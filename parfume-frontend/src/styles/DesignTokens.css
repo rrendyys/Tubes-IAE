@@ -1,0 +1,14 @@
+/* Design Tokens - shared color, font, spacing variables */
+:root {
+  --ivory-bg: #F8F9F7;
+  --beige-alt: #E7EAE9;
+  --deep-black: #162425;
+  --muted-gold: #C25B36;
+  --earthy-brown: #314D4F;
+  --soft-shadow: rgba(49, 77, 79, 0.08);
+  --font-editorial: 'Syne', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 2rem;
+}

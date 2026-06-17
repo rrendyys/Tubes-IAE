@@ -114,8 +114,23 @@ const ProductDetail = () => {
 
     } catch (err) {
       console.error("Detail Error Backend:", err.response ? err.response.data : err.message);
-      if (err.response?.data?.message || err.response?.data?.error) {
-        setError(err.response.data.message || err.response.data.error);
+      
+      const errorMessage = err.response?.data?.message || err.response?.data?.error || "";
+      const isAuthError = 
+        err.response?.status === 401 || 
+        err.response?.status === 403 || 
+        errorMessage.toLowerCase().includes("tidak valid") || 
+        errorMessage.toLowerCase().includes("kadaluarsa") ||
+        errorMessage.toLowerCase().includes("unauthorized");
+
+      if (isAuthError) {
+        localStorage.removeItem("token");
+        navigate("/login");
+        return;
+      }
+
+      if (errorMessage) {
+        setError(errorMessage);
       } else {
         setError("Gagal menambahkan produk ke keranjang.");
       }
@@ -229,7 +244,7 @@ const ProductDetail = () => {
           )}
 
           <button
-            className="add-to-cart-btn"
+            className="product-detail-add-to-cart-btn"
             onClick={handleAddToCart}
             disabled={addingToCart || isOutOfStock}
           >

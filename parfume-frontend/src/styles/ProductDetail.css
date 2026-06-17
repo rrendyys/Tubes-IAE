@@ -191,9 +191,9 @@
   outline: none;
 }
 
-.add-to-cart-btn {
+.product-detail-add-to-cart-btn {
   margin-top: 25px;
-  width: 240px;
+  width: min(100%, 280px);
   height: 56px;
   border: none;
   border-radius: 50px;
@@ -205,14 +205,14 @@
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.add-to-cart-btn:hover:not(:disabled) {
+.product-detail-add-to-cart-btn:hover:not(:disabled) {
   transform: translateY(-3px);
   box-shadow: 0 8px 20px rgba(18, 32, 40, 0.25);
   background: #1b303c;
 }
 
 /* Interaksi visual saat tombol add-to-cart mati (proses loading / stok habis) */
-.add-to-cart-btn:disabled {
+.product-detail-add-to-cart-btn:disabled {
   background: #909da4;
   cursor: not-allowed;
   transform: none !important;
@@ -265,7 +265,7 @@
     font-size: 46px;
   }
 
-  .add-to-cart-btn {
+  .product-detail-add-to-cart-btn {
     width: 100%;
   }
 }
