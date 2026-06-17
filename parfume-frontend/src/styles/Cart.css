@@ -1,0 +1,67 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background: radial-gradient(circle at 50% 20%, #ffffff 0%, #f7f6f3 50%, #eeebe5 100%) !important;
+  background-attachment: fixed !important;
+  color: #1a1a1a !important;
+  min-height: 100vh;
+}
+
+.cart-page { min-height: 100vh; }
+.cart-overlay { max-width: 1140px; margin: 0 auto; padding: 50px 24px 100px 24px; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* NAVBAR BACK BUTTON */
+.cart-navbar { display: flex; justify-content: flex-start; align-items: center; margin-bottom: 60px; width: 100%; }
+
+.back-btn {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(20px);
+  border-radius: 100px; border: 1px solid rgba(255, 255, 255, 0.6);
+  padding: 8px 24px; font-size: 13px; color: #777; cursor: pointer; transition: 0.3s;
+}
+.back-btn:hover { color: #111; background: rgba(0,0,0,0.03); }
+.back-icon { font-size: 16px; line-height: 1; }
+
+/* CART BOX */
+.cart-content { display: flex; justify-content: center; width: 100%; flex: 1; }
+.cart-right { flex: 1; width: 100%; max-width: 840px; }
+.cart-box {
+  background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(30px);
+  padding: 55px 60px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.8);
+}
+.cart-box h2 { font-size: 26px; color: #111; margin-bottom: 45px; font-weight: 600; }
+
+/* CART ITEM */
+.cart-card { display: grid; grid-template-columns: 80px 1fr 100px 140px 30px; gap: 24px; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.03); padding-bottom: 20px; margin-bottom: 20px; }
+.item-image img { width: 80px; height: 80px; object-fit: cover; border-radius: 12px; }
+.quantity-box { display: flex; align-items: center; gap: 12px; }
+.quantity-box button { width: 28px; height: 28px; border: 1px solid #ddd; background: #fff; border-radius: 50%; cursor: pointer; }
+.delete-btn { background: transparent; border: none; color: #bbb; cursor: pointer; }
+.delete-btn:hover { color: #ff3b30; }
+
+/* SUMMARY */
+.summary-box { margin-top: 35px; padding-top: 30px; border-top: 1px solid rgba(0,0,0,0.04); }
+.total-row { display: flex; justify-content: space-between; margin-bottom: 35px; }
+
+/* SECURE CHECKOUT BUTTON (Luxury Black) */
+.checkout-btn { 
+  display: block; 
+  width: 100%; 
+  padding: 18px; 
+  background: #111111 !important; /* Warna hitam solid */
+  color: #fff; 
+  border-radius: 12px; 
+  border: none; 
+  cursor: pointer; 
+  text-transform: uppercase; 
+  letter-spacing: 2px; 
+  font-size: 13px;
+  transition: background 0.3s ease;
+}
+
+.checkout-btn:hover {
+  background: #2a2a2a !important; /* Perubahan halus saat hover */
+}

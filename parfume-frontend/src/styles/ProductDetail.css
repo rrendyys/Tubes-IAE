@@ -1,0 +1,271 @@
+.product-detail-container {
+  min-height: 100vh;
+  background: #f2f4f3;
+  padding: 50px 80px;
+  font-family: "Poppins", sans-serif;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 30px;
+  color: #111;
+  text-decoration: none;
+  font-size: 14px;
+  letter-spacing: 1px;
+  transition: color 0.2s;
+}
+
+.back-link:hover {
+  color: #666;
+}
+
+.product-card {
+  background: #ffffff;
+  border-radius: 35px;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 60px;
+  padding: 70px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.02);
+}
+
+.product-info-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.small-title {
+  font-size: 14px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #666; /* Sedikit dihaluskan agar kontras judul utamanya kontras */
+  margin-bottom: 20px;
+}
+
+.product-title {
+  font-size: 78px;
+  line-height: 0.95;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: #122028;
+  margin-bottom: 30px;
+}
+
+.product-deskripsi {
+  color: #444;
+  font-size: 16px;
+  line-height: 1.9;
+  max-width: 550px;
+  margin-bottom: 25px;
+}
+
+.product-meta {
+  margin-bottom: 30px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 20px;
+}
+
+.product-meta p {
+  margin: 8px 0;
+  color: #555;
+  font-size: 14px;
+}
+
+.product-meta strong {
+  color: #122028;
+}
+
+/* Status Indikator Ketersediaan Stok */
+.stock-in {
+  color: #22a05b !important;
+}
+
+.stock-out {
+  color: #d11a2a !important;
+  font-weight: 600;
+}
+
+.product-image-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #fbfcfc; /* Memberikan background soft khusus frame gambar */
+  border-radius: 24px;
+  padding: 40px;
+}
+
+.product-detail-image {
+  width: 100%;
+  max-width: 520px;
+  object-fit: contain;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.product-detail-image:hover {
+  transform: scale(1.05);
+}
+
+.fragrance-notes {
+  margin-top: 10px;
+  margin-bottom: 20px;
+}
+
+.fragrance-notes h4 {
+  font-size: 13px;
+  letter-spacing: 3px;
+  margin-bottom: 20px;
+  color: #111;
+}
+
+.accord-item {
+  margin-bottom: 16px;
+}
+
+.accord-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #333;
+  font-weight: 500;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #e7e7e7;
+  border-radius: 50px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 50px;
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); /* Efek animasi smooth saat bar terisi */
+}
+
+.product-price {
+  margin-top: 20px;
+  font-size: 42px;
+  font-weight: 600;
+  color: #122028;
+}
+
+.quantity-controls {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.quantity-controls button {
+  width: 45px;
+  height: 45px;
+  border: none;
+  border-radius: 12px;
+  background: #ececec;
+  cursor: pointer;
+  font-size: 18px;
+  color: #122028;
+  transition: background 0.2s, opacity 0.2s;
+}
+
+.quantity-controls button:hover:not(:disabled) {
+  background: #dcdcdc;
+}
+
+.quantity-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.quantity-controls input {
+  width: 60px;
+  border: none;
+  border-radius: 12px;
+  background: #ececec;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: #122028;
+  outline: none;
+}
+
+.add-to-cart-btn {
+  margin-top: 25px;
+  width: 240px;
+  height: 56px;
+  border: none;
+  border-radius: 50px;
+  background: #122028;
+  color: white;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.add-to-cart-btn:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(18, 32, 40, 0.25);
+  background: #1b303c;
+}
+
+/* Interaksi visual saat tombol add-to-cart mati (proses loading / stok habis) */
+.add-to-cart-btn:disabled {
+  background: #909da4;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.error-message, .success-message {
+  margin-top: 15px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.error-message { color: #d11a2a; }
+.success-message { color: #22a05b; }
+
+.loading, .error {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f2f4f3;
+  font-size: 20px;
+  font-family: "Poppins", sans-serif;
+  color: #122028;
+}
+
+@media (max-width: 1200px) {
+  .product-title {
+    font-size: 58px;
+  }
+}
+
+@media (max-width: 900px) {
+  .product-detail-container {
+    padding: 30px 20px;
+  }
+
+  .product-card {
+    grid-template-columns: 1fr;
+    padding: 35px;
+    gap: 40px;
+  }
+
+  .product-image-section {
+    order: -1;
+    padding: 20px;
+  }
+
+  .product-title {
+    font-size: 46px;
+  }
+
+  .add-to-cart-btn {
+    width: 100%;
+  }
+}
