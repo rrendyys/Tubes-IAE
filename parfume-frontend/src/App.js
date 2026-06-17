@@ -8,10 +8,13 @@ import ForgotPassword from './pages/ForgotPassword';
 
 // Pages
 import Home from './pages/Home';
+import Profile from './pages/Profile';
+import Catalog from './pages/Catalog';
 import ProductDetail from './pages/ProductDetail';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Notifications from './pages/Notifications';
+import Promo from './pages/Promo';
 
 // Protected
 import ProtectedRoute from './components/ProtectedRoute';
@@ -33,23 +36,26 @@ function App() {
 
         {/* PUBLIC */}
         <Route path="/" element={<Home />} />
+        <Route path="/catalog" element={<Catalog />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/product/:id" element={<ProductDetail />} />
+        <Route path="/promo" element={<Promo />} />
 
         {/* USER */}
         <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
         <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
 
         {/* ADMIN */}
         <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
-          <Route index element={<Navigate to="products" replace />} />
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="products" element={<AdminProducts />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="sales" element={<AdminSales />} />
-          <Route path="/admin/dashboard" element={ <AdminRoute> <AdminDashboard /> </AdminRoute>} />
         </Route>
 
         {/* FALLBACK */}
