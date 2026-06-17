@@ -1,26 +1,53 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { cartAPI } from '../api/axiosConfig';
 import { useSocket, useOrderRoom } from '../hooks/useSocket';
 import '../styles/Checkout.css';
+
+// === MIDTRANS: Load Snap.js dynamically ===
+const loadSnapScript = () => {
+  return new Promise((resolve, reject) => {
+    // Jika sudah ada, langsung resolve
+    if (window.snap) {
+      resolve(window.snap);
+      return;
+    }
+
+    // Cek apakah script sudah di-load sebelumnya
+    const existingScript = document.querySelector('script[src*="snap.js"]');
+    if (existingScript) {
+      existingScript.addEventListener('load', () => resolve(window.snap));
+      existingScript.addEventListener('error', () => reject(new Error('Failed to load Midtrans Snap.js')));
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://app.sandbox.midtrans.com/snap/snap.js';
+    script.setAttribute('data-client-key', 'SB-Mid-client-v9lXDHSHi2HGqIv9');
+    script.onload = () => resolve(window.snap);
+    script.onerror = () => reject(new Error('Failed to load Midtrans Snap.js'));
+    document.head.appendChild(script);
+  });
+};
 
 const Checkout = () => {
   const [cartItems, setCartItems] = useState([]);
   const [formData, setFormData] = useState({
     nama_penerima: '',
     alamat_pengiriman: '',
-    no_hp: '',
-    metode_pembayaran: 'bank_transfer'
+    no_hp: ''
   });
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  // === SOCKET.IO: State untuk real-time payment status ===
+  // === MIDTRANS + SOCKET.IO STATE ===
   const [orderId, setOrderId] = useState(null);
   const [paymentStatus, setPaymentStatus] = useState(null);
   const [checkoutDone, setCheckoutDone] = useState(false);
+  const [snapReady, setSnapReady] = useState(false);
+  const totalRef = useRef(0);
 
   const isLoggedIn = !!localStorage.getItem('token');
   const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
@@ -30,7 +57,7 @@ const Checkout = () => {
 
   // === SOCKET.IO: Listen payment status update ===
   useSocket('payment_status_update', useCallback((data) => {
-    console.log('[Checkout] Received payment_status_update:', data);
+    console.log('[Checkout] Received payment_status_update via Socket.IO:', data);
     setPaymentStatus(data.status);
   }, []), { enabled: !!orderId });
 
@@ -40,6 +67,16 @@ const Checkout = () => {
       return;
     }
     fetchCart();
+
+    // Load Midtrans Snap.js saat mount
+    loadSnapScript()
+      .then(() => {
+        console.log('[Midtrans] Snap.js loaded successfully');
+        setSnapReady(true);
+      })
+      .catch((err) => {
+        console.error('[Midtrans] Failed to load Snap.js:', err);
+      });
   }, [isLoggedIn, navigate]);
 
   const fetchCart = async () => {
@@ -50,9 +87,9 @@ const Checkout = () => {
       if (user) {
         setFormData(prev => ({
           ...prev,
-          nama_penerima: user.nama,
-          alamat_pengiriman: user.alamat,
-          no_hp: user.no_hp
+          nama_penerima: user.nama || '',
+          alamat_pengiriman: user.alamat || '',
+          no_hp: user.no_hp || ''
         }));
       }
     } catch (err) {
@@ -77,26 +114,80 @@ const Checkout = () => {
     }, 0);
   };
 
+  // === MAIN CHECKOUT HANDLER ===
   const handleCheckout = async (e) => {
     e.preventDefault();
     setProcessing(true);
     setError('');
 
     try {
-      const response = await cartAPI.post('/cart/checkout', {
+      // 1. Checkout ke backend → dapat order_id + midtrans_token
+      const response = await cartAPI.post('/orders/checkout', {
         ...formData,
         total: calculateTotal()
       });
 
-      // Simpan orderId untuk listen Socket.IO payment updates
-      const newOrderId = response.data.order_id || response.data.nomor_pesanan;
-      setOrderId(newOrderId);
-      setCheckoutDone(true);
-      setPaymentStatus('pending');
+      const { order_id, total_bayar, midtrans_token, midtrans_client_key, midtrans_error } = response.data;
+      
+      // Simpan total untuk display di status page
+      totalRef.current = total_bayar || calculateTotal();
+      
+      // Set orderId untuk Socket.IO order room
+      setOrderId(order_id);
+
+      // 2. Jika Midtrans token tersedia, buka Snap popup
+      if (midtrans_token && window.snap) {
+        // Update client key jika diberikan dari backend
+        if (midtrans_client_key) {
+          const existingScript = document.querySelector('script[src*="snap.js"]');
+          if (existingScript) {
+            existingScript.setAttribute('data-client-key', midtrans_client_key);
+          }
+        }
+
+        window.snap.pay(midtrans_token, {
+          onSuccess: (result) => {
+            console.log('[Midtrans] Payment success:', result);
+            setPaymentStatus('Paid');
+            setCheckoutDone(true);
+            setProcessing(false);
+          },
+          onPending: (result) => {
+            console.log('[Midtrans] Payment pending:', result);
+            setPaymentStatus('Pending');
+            setCheckoutDone(true);
+            setProcessing(false);
+          },
+          onError: (result) => {
+            console.log('[Midtrans] Payment error:', result);
+            setPaymentStatus('Failed');
+            setCheckoutDone(true);
+            setProcessing(false);
+          },
+          onClose: () => {
+            console.log('[Midtrans] Popup closed by user');
+            // User menutup popup tanpa menyelesaikan pembayaran
+            setPaymentStatus('Pending');
+            setCheckoutDone(true);
+            setProcessing(false);
+          }
+        });
+      } else if (midtrans_error) {
+        // Midtrans gagal, tetap checkout tapi tampilkan error
+        console.error('[Midtrans] Error dari backend:', midtrans_error);
+        setPaymentStatus('Pending');
+        setCheckoutDone(true);
+        setProcessing(false);
+        setError('Payment gateway sedang bermasalah. Pesanan Anda sudah tercatat, silakan hubungi admin.');
+      } else {
+        // Fallback jika snap belum siap
+        setPaymentStatus('Pending');
+        setCheckoutDone(true);
+        setProcessing(false);
+      }
     } catch (err) {
       console.error('Error during checkout:', err);
-      setError(err.response?.data?.message || 'Checkout gagal');
-    } finally {
+      setError(err.response?.data?.message || 'Checkout gagal. Silakan coba lagi.');
       setProcessing(false);
     }
   };
@@ -104,13 +195,15 @@ const Checkout = () => {
   // === Helper: Label dan styling status pembayaran ===
   const getPaymentStatusInfo = (status) => {
     switch (status) {
+      case 'Paid':
       case 'success':
         return { 
           label: 'Pembayaran Berhasil ✅', 
           className: 'payment-success',
-          description: 'Terima kasih! Pembayaran Anda telah berhasil diproses.',
+          description: 'Terima kasih! Pembayaran Anda telah berhasil diproses. Pesanan sedang disiapkan.',
           icon: '🎉'
         };
+      case 'Failed':
       case 'failed':
         return { 
           label: 'Pembayaran Gagal ❌', 
@@ -118,12 +211,13 @@ const Checkout = () => {
           description: 'Pembayaran gagal atau kadaluarsa. Silakan coba lagi.',
           icon: '😔'
         };
+      case 'Pending':
       case 'pending':
       default:
         return { 
           label: 'Menunggu Pembayaran ⏳', 
           className: 'payment-pending',
-          description: 'Silakan selesaikan pembayaran Anda. Status akan diperbarui secara otomatis.',
+          description: 'Silakan selesaikan pembayaran Anda. Status akan diperbarui secara otomatis via real-time.',
           icon: '⏳'
         };
     }
@@ -150,7 +244,7 @@ const Checkout = () => {
               </div>
               <div className="info-row">
                 <span className="info-label">Total Bayar:</span>
-                <span className="info-value">Rp {calculateTotal()?.toLocaleString('id-ID') || 0}</span>
+                <span className="info-value">Rp {(totalRef.current || 0).toLocaleString('id-ID')}</span>
               </div>
               <div className="info-row">
                 <span className="info-label">Status:</span>
@@ -160,20 +254,26 @@ const Checkout = () => {
               </div>
             </div>
 
-            {paymentStatus === 'pending' && (
+            {(paymentStatus === 'Pending' || paymentStatus === 'pending') && (
               <div className="payment-waiting-indicator">
                 <div className="pulse-dot"></div>
-                <span>Menunggu konfirmasi pembayaran secara real-time...</span>
+                <span>Menunggu konfirmasi pembayaran secara real-time via WebSocket...</span>
+              </div>
+            )}
+
+            {error && (
+              <div className="midtrans-error-notice">
+                <p>⚠️ {error}</p>
               </div>
             )}
 
             <div className="payment-status-actions">
-              {paymentStatus === 'success' && (
+              {(paymentStatus === 'Paid' || paymentStatus === 'success') && (
                 <Link to="/" className="continue-shopping-btn">
                   🛍️ Lanjutkan Belanja
                 </Link>
               )}
-              {paymentStatus === 'failed' && (
+              {(paymentStatus === 'Failed' || paymentStatus === 'failed') && (
                 <>
                   <Link to="/cart" className="continue-shopping-btn">
                     🛒 Kembali ke Keranjang
@@ -183,7 +283,7 @@ const Checkout = () => {
                   </Link>
                 </>
               )}
-              {paymentStatus === 'pending' && (
+              {(paymentStatus === 'Pending' || paymentStatus === 'pending') && (
                 <Link to="/" className="continue-shopping-btn secondary">
                   🏠 Kembali ke Beranda
                 </Link>
@@ -256,26 +356,30 @@ const Checkout = () => {
               />
             </div>
 
-            <div className="form-group">
-              <label htmlFor="metode_pembayaran">Metode Pembayaran</label>
-              <select
-                id="metode_pembayaran"
-                name="metode_pembayaran"
-                value={formData.metode_pembayaran}
-                onChange={handleChange}
-              >
-                <option value="bank_transfer">Transfer Bank</option>
-                <option value="kartu_kredit">Kartu Kredit</option>
-                <option value="cod">Cash on Delivery</option>
-              </select>
+            {/* Midtrans handles all payment methods via Snap popup */}
+            <div className="midtrans-info">
+              <div className="midtrans-info-icon">🔒</div>
+              <div className="midtrans-info-text">
+                <p className="midtrans-info-title">Pembayaran Aman via Midtrans</p>
+                <p className="midtrans-info-desc">Transfer Bank, E-Wallet (GoPay, OVO, DANA), Kartu Kredit/Debit, dan metode lainnya tersedia di halaman pembayaran.</p>
+              </div>
             </div>
 
             <button
               type="submit"
-              disabled={processing}
+              disabled={processing || !snapReady}
               className="checkout-btn"
             >
-              {processing ? 'Memproses...' : 'Selesaikan Pemesanan'}
+              {processing ? (
+                <span className="btn-loading">
+                  <span className="spinner"></span>
+                  Memproses Pembayaran...
+                </span>
+              ) : !snapReady ? (
+                'Menyiapkan Payment Gateway...'
+              ) : (
+                'Bayar Sekarang'
+              )}
             </button>
           </form>
         </div>
@@ -302,6 +406,11 @@ const Checkout = () => {
             <p className="total-amount">
               Rp {calculateTotal()?.toLocaleString('id-ID') || 0}
             </p>
+          </div>
+
+          <div className="powered-by-midtrans">
+            <span>Powered by</span>
+            <img src="https://midtrans.com/assets/images/logo-midtrans-color.svg" alt="Midtrans" className="midtrans-logo" />
           </div>
         </div>
       </div>

@@ -23,12 +23,12 @@ app.use(cors());
 
 // Konfigurasi Midtrans
 const midtransClient = require('midtrans-client');
+const MIDTRANS_CLIENT_KEY = process.env.MIDTRANS_CLIENT_KEY || 'SB-Mid-client-v9lXDHSHi2HGqIv9';
 let snap = new midtransClient.Snap({
     isProduction : false,
-    serverKey : 'SB-Mid-server-2s0GJ3QrMJ3imgnVbc4q4upp',
-    clientKey : 'SB-Mid-client-v9lXDHSHi2HGqIv9'
+    serverKey : process.env.MIDTRANS_SERVER_KEY || 'SB-Mid-server-2s0GJ3QrMJ3imgnVbc4q4upp',
+    clientKey : MIDTRANS_CLIENT_KEY
 });
-snap.apiConfig.serverKey = 'SB-Mid-server-Qsmr5cxxxxxxxx';
 
 const db = mysql.createConnection({
     host: process.env.DB_HOST,
@@ -61,16 +61,31 @@ const authenticateToken = (req, res, next) => {
 };
 
 // 1. MENAMBAHKAN ITEM KE CART
-app.post('/cart', authenticateToken, (req, res) => {
-    const { product_id, quantity } = req.body;
+app.post(['/cart', '/cart/add', '/add'], authenticateToken, (req, res) => {
+    const { product_id, produk_id, quantity, jumlah } = req.body;
+    const finalProductId = product_id || produk_id;
+    const finalQuantity = parseInt(quantity || jumlah || 1);
     const user_id = req.user.id;
 
-    if (!product_id) return res.status(400).json({ message: "Product ID harus diisi!" });
+    if (!finalProductId) return res.status(400).json({ message: "Product ID harus diisi!" });
 
-    const query = 'INSERT INTO cart (user_id, product_id, quantity) VALUES (?, ?, ?)';
-    db.query(query, [user_id, product_id, quantity || 1], (err, result) => {
+    // Check if item already exists in cart for this user
+    db.query('SELECT id, quantity FROM cart WHERE user_id = ? AND product_id = ?', [user_id, finalProductId], (err, results) => {
         if (err) return res.status(500).json({ error: err.message });
-        res.status(201).json({ message: "Berhasil menambahkan parfum ke keranjang!" });
+
+        if (results.length > 0) {
+            const newQuantity = results[0].quantity + finalQuantity;
+            db.query('UPDATE cart SET quantity = ? WHERE id = ?', [newQuantity, results[0].id], (updateErr) => {
+                if (updateErr) return res.status(500).json({ error: updateErr.message });
+                res.status(200).json({ message: "Berhasil menambahkan parfum ke keranjang!" });
+            });
+        } else {
+            const query = 'INSERT INTO cart (user_id, product_id, quantity) VALUES (?, ?, ?)';
+            db.query(query, [user_id, finalProductId, finalQuantity], (insertErr) => {
+                if (insertErr) return res.status(500).json({ error: insertErr.message });
+                res.status(201).json({ message: "Berhasil menambahkan parfum ke keranjang!" });
+            });
+        }
     });
 });
 
@@ -78,29 +93,37 @@ app.post('/cart', authenticateToken, (req, res) => {
 app.get('/cart', authenticateToken, (req, res) => {
     const user_id = req.user.id;
     const query = `
-        SELECT cart.id, perfumes.nama_parfum, perfumes.brand, perfumes.harga, cart.quantity 
+        SELECT cart.id, perfumes.id AS product_id, perfumes.nama_parfum AS nama, perfumes.brand, perfumes.harga, cart.quantity AS jumlah, perfumes.gambar 
         FROM cart 
         JOIN perfumes ON cart.product_id = perfumes.id 
         WHERE cart.user_id = ?`;
 
     db.query(query, [user_id], (err, results) => {
         if (err) return res.status(500).json({ error: err.message });
-        res.json({ user_id: user_id, items: results });
+        res.json({ user_id: user_id, keranjang: results, items: results });
     });
 });
 
-
 // 3. UPDATE QUANTITY
-app.patch('/cart/:id', authenticateToken, (req, res) => {
-    const { quantity } = req.body;
+const handleUpdateQuantity = (req, res) => {
+    const { quantity, jumlah } = req.body;
+    const finalQuantity = quantity !== undefined ? quantity : jumlah;
     const cartId = req.params.id;
+
+    if (finalQuantity === undefined) {
+        return res.status(400).json({ message: "Quantity atau jumlah harus diisi!" });
+    }
+
     db.query('UPDATE cart SET quantity = ? WHERE id = ? AND user_id = ?', 
-    [quantity, cartId, req.user.id], (err, result) => {
+    [finalQuantity, cartId, req.user.id], (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
         if (result.affectedRows === 0) return res.status(404).json({ message: "Item tidak ditemukan!" });
         res.json({ message: "Jumlah pesanan berhasil diupdate!" });
     });
-});
+};
+
+app.patch('/cart/:id', authenticateToken, handleUpdateQuantity);
+app.put('/cart/:id', authenticateToken, handleUpdateQuantity);
 
 // 4. HAPUS ITEM DARI CART 
 app.delete('/cart/:id', authenticateToken, (req, res) => {
@@ -112,12 +135,13 @@ app.delete('/cart/:id', authenticateToken, (req, res) => {
     });
 });
 
-// 5. CHECKOUT (Buat Pesanan)
+// 5. CHECKOUT (Buat Pesanan + Midtrans Payment)
 app.post('/orders/checkout', authenticateToken, (req, res) => {
     const userId = req.user.id;
     const userName = req.user.nama || 'Customer';
+    const userEmail = req.user.email || 'customer@mail.com';
     const getCartQuery = `
-        SELECT c.product_id, c.quantity, p.harga 
+        SELECT c.product_id, c.quantity, p.harga, p.nama_parfum 
         FROM cart c JOIN perfumes p ON c.product_id = p.id 
         WHERE c.user_id = ?`;
 
@@ -139,8 +163,6 @@ app.post('/orders/checkout', authenticateToken, (req, res) => {
                 if (err) return res.status(500).json({ error: err.message });
 
                 db.query('DELETE FROM cart WHERE user_id = ?', [userId], () => {
-                    res.json({ message: "Checkout berhasil!", order_id: orderId, total_bayar: totalHarga });
-
                     // === SOCKET.IO: Emit event pesanan baru ke admin ===
                     const orderData = {
                         id: orderId,
@@ -153,6 +175,58 @@ app.post('/orders/checkout', authenticateToken, (req, res) => {
                     };
                     io.to('admin_room').emit('new_order', orderData);
                     console.log(`[Socket.IO] Emitted new_order #${orderId} to admin_room`);
+
+                    // === MIDTRANS: Buat transaksi pembayaran ===
+                    const midtransOrderId = `ORDER-${orderId}-${Date.now()}`;
+                    const itemDetails = cartItems.map(item => ({
+                        id: String(item.product_id),
+                        price: parseInt(item.harga),
+                        quantity: item.quantity,
+                        name: item.nama_parfum ? item.nama_parfum.substring(0, 50) : 'Parfum'
+                    }));
+
+                    const parameter = {
+                        transaction_details: {
+                            order_id: midtransOrderId,
+                            gross_amount: parseInt(totalHarga)
+                        },
+                        item_details: itemDetails,
+                        customer_details: {
+                            first_name: userName,
+                            email: userEmail
+                        },
+                        usage_limit: 1
+                    };
+
+                    snap.createTransaction(parameter)
+                        .then((transaction) => {
+                            console.log(`[Midtrans] Token berhasil dibuat untuk order #${orderId}`);
+                            
+                            // Simpan midtrans_order_id ke database
+                            db.query('UPDATE orders SET midtrans_order_id = ? WHERE id = ?', 
+                                [midtransOrderId, orderId], (updateErr) => {
+                                    if (updateErr) console.error('Error saving midtrans_order_id:', updateErr.message);
+                                });
+
+                            res.json({ 
+                                message: "Checkout berhasil!", 
+                                order_id: orderId, 
+                                total_bayar: totalHarga,
+                                midtrans_token: transaction.token,
+                                midtrans_redirect_url: transaction.redirect_url,
+                                midtrans_client_key: MIDTRANS_CLIENT_KEY
+                            });
+                        })
+                        .catch((e) => {
+                            console.error('[Midtrans] Error:', e.message);
+                            // Tetap return order_id meskipun Midtrans gagal
+                            res.json({ 
+                                message: "Checkout berhasil, tapi payment gateway error. Coba bayar manual.", 
+                                order_id: orderId, 
+                                total_bayar: totalHarga,
+                                midtrans_error: e.message
+                            });
+                        });
                 });
             });
         });
@@ -210,7 +284,50 @@ app.patch('/orders/history/:id', authenticateToken, (req, res) => {
     const { status } = req.body;
     db.query('UPDATE orders SET status = ? WHERE id = ?', [status, req.params.id], (err) => {
         if (err) return res.status(500).json({ error: err.message });
+
+        // === SOCKET.IO: Emit order status change to admin & order room ===
+        const paymentData = {
+            order_id: req.params.id,
+            status: status,
+            updated_at: new Date().toISOString()
+        };
+        io.to(`order_${req.params.id}`).emit('payment_status_update', paymentData);
+        io.to('admin_room').emit('order_status_changed', paymentData);
+        console.log(`[Socket.IO] Emitted status change for order #${req.params.id}: ${status}`);
+
         res.json({ message: "Status pesanan berhasil diupdate!" });
+    });
+});
+
+// 10b. ADMIN SALES LOGS
+app.get('/admin/sales-logs', authenticateToken, (req, res) => {
+    const query = `
+        SELECT o.id, o.id AS order_id, o.user_id, u.nama AS customer_name, 
+               o.total_harga, o.status, o.created_at
+        FROM orders o
+        LEFT JOIN users u ON o.user_id = u.id
+        ORDER BY o.created_at DESC
+        LIMIT 50`;
+    
+    db.query(query, (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
+    });
+});
+
+// 10c. ADMIN BEST SELLERS
+app.get('/admin/best-seller', authenticateToken, (req, res) => {
+    const query = `
+        SELECT p.id, p.nama_parfum, p.brand, SUM(oi.quantity) AS total_sold
+        FROM order_items oi
+        JOIN perfumes p ON oi.product_id = p.id
+        GROUP BY p.id, p.nama_parfum, p.brand
+        ORDER BY total_sold DESC
+        LIMIT 10`;
+    
+    db.query(query, (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
     });
 });
 
@@ -273,36 +390,49 @@ app.post('/payments/notification', (req, res) => {
 
     snap.transaction.notification(notificationJson)
         .then((statusResponse) => {
-            const orderId = statusResponse.order_id;
+            const midtransOrderId = statusResponse.order_id; // e.g. "ORDER-123-1714300000"
             const transactionStatus = statusResponse.transaction_status;
 
-            let finalStatus = 'pending'; 
-
-            if (transactionStatus == 'settlement' || transactionStatus == 'capture') {
-                finalStatus = 'success'; 
-            } else if (transactionStatus == 'expire' || transactionStatus == 'cancel') {
-                finalStatus = 'failed';
+            // Parse DB order ID dari format ORDER-{id}-{timestamp}
+            let dbOrderId = midtransOrderId;
+            const match = midtransOrderId.match(/^ORDER-(\d+)-/);
+            if (match) {
+                dbOrderId = match[1];
             }
 
+            let finalStatus = 'Pending'; 
+
+            if (transactionStatus == 'settlement' || transactionStatus == 'capture') {
+                finalStatus = 'Paid'; 
+            } else if (transactionStatus == 'expire' || transactionStatus == 'cancel') {
+                finalStatus = 'Failed';
+            }
+
+            console.log(`[Midtrans Webhook] Order: ${midtransOrderId} -> DB ID: ${dbOrderId}, Status: ${transactionStatus} -> ${finalStatus}`);
+
             const query = 'UPDATE orders SET status = ? WHERE id = ?';
-            db.query(query, [finalStatus, orderId], (err, result) => {
+            db.query(query, [finalStatus, dbOrderId], (err, result) => {
                 if (err) return res.status(500).json({ error: err.message });
                 res.status(200).send('OK');
 
                 // === SOCKET.IO: Emit status pembayaran ke user yang terkait ===
                 const paymentData = {
-                    order_id: orderId,
+                    order_id: dbOrderId,
                     status: finalStatus,
                     transaction_status: transactionStatus,
                     updated_at: new Date().toISOString()
                 };
-                io.to(`order_${orderId}`).emit('payment_status_update', paymentData);
-                console.log(`[Socket.IO] Emitted payment_status_update to order_${orderId}: ${finalStatus}`);
+                io.to(`order_${dbOrderId}`).emit('payment_status_update', paymentData);
+                console.log(`[Socket.IO] Emitted payment_status_update to order_${dbOrderId}: ${finalStatus}`);
 
                 // Juga kirim ke admin room
                 io.to('admin_room').emit('order_status_changed', paymentData);
                 console.log(`[Socket.IO] Emitted order_status_changed to admin_room`);
             });
+        })
+        .catch((e) => {
+            console.error('[Midtrans Webhook] Error processing notification:', e.message);
+            res.status(500).json({ error: e.message });
         });
 });
 
