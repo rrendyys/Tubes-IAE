@@ -31,23 +31,23 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Konfigurasi Multer untuk Upload Gambar (disimpan di uploads di root)
 const storage = multer.diskStorage({
-    destination: (req, file, cb) => { 
-        cb(null, path.join(__dirname, 'uploads')); 
+    destination: (req, file, cb) => {
+        cb(null, path.join(__dirname, 'uploads'));
     },
-    filename: (req, file, cb) => { 
-        cb(null, Date.now() + path.extname(file.originalname)); 
+    filename: (req, file, cb) => {
+        cb(null, Date.now() + path.extname(file.originalname));
     }
 });
 const upload = multer({ storage: storage });
 
 // Konfigurasi Midtrans
+const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || 'Mid-server-QA2fUumeGUn7usXu_-Ge1mEM';
+const MIDTRANS_CLIENT_KEY = process.env.MIDTRANS_CLIENT_KEY || 'Mid-client-yI0cfmgA7BUCf4Rm';
 let snap = new midtransClient.Snap({
-    isProduction : false,
-    serverKey : 'SB-Mid-server-2s0GJ3QrMJ3imgnVbc4q4upp',
-    clientKey : 'SB-Mid-client-v9lXDHSHi2HGqIv9'
+    isProduction: false,
+    serverKey: MIDTRANS_SERVER_KEY,
+    clientKey: MIDTRANS_CLIENT_KEY
 });
-// Override serverKey if needed (keeps compatibility with original cart-service logic)
-snap.apiConfig.serverKey = 'SB-Mid-server-Qsmr5cxxxxxxxx';
 
 // Koneksi ke Database MySQL
 const db = mysql.createConnection({
@@ -115,19 +115,19 @@ app.post('/auth/login', (req, res) => {
         if (results.length === 0) return res.status(404).json({ message: "User tidak ditemukan" });
 
         const user = results[0];
-        
+
         try {
             const isMatch = await bcrypt.compare(password, user.password);
             if (!isMatch) return res.status(401).json({ message: "Password salah" });
 
             const token = jwt.sign(
-                { id: user.id, nama: user.nama, role: user.role }, 
-                process.env.JWT_SECRET || 'rahasia_parfum', 
+                { id: user.id, nama: user.nama, role: user.role },
+                process.env.JWT_SECRET || 'rahasia_parfum',
                 { expiresIn: '1h' }
             );
 
-            res.json({ 
-                message: "Login Berhasil", 
+            res.json({
+                message: "Login Berhasil",
                 token,
                 user: { id: user.id, nama: user.nama, role: user.role }
             });
@@ -155,7 +155,7 @@ app.patch('/users/:id/status', authenticateToken, (req, res) => {
 
     const { status } = req.body; // 'active' atau 'blocked'
     const query = 'UPDATE users SET status = ? WHERE id = ?';
-    
+
     db.query(query, [status, req.params.id], (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
         if (result.affectedRows === 0) return res.status(404).json({ message: "User gak ketemu" });
@@ -193,11 +193,11 @@ app.get('/auth/profile', authenticateToken, (req, res) => {
 // Update User Profile
 app.patch('/auth/update-profile', authenticateToken, (req, res) => {
     const { nama, no_hp, alamat } = req.body;
-    db.query('UPDATE users SET nama = ?, no_hp = ?, alamat = ? WHERE id = ?', 
-    [nama, no_hp, alamat, req.user.id], (err) => {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json({ message: "Profil berhasil diperbarui!" });
-    });
+    db.query('UPDATE users SET nama = ?, no_hp = ?, alamat = ? WHERE id = ?',
+        [nama, no_hp, alamat, req.user.id], (err) => {
+            if (err) return res.status(500).json({ error: err.message });
+            res.json({ message: "Profil berhasil diperbarui!" });
+        });
 });
 
 // Update Password
@@ -213,7 +213,7 @@ app.patch('/auth/update-password', authenticateToken, async (req, res) => {
 // Forgot Password
 app.post('/auth/forgot-password', (req, res) => {
     const { email } = req.body;
-    
+
     db.query('SELECT * FROM users WHERE email = ?', [email], (err, results) => {
         if (err) return res.status(500).json({ error: err.message });
         if (results.length === 0) return res.status(404).json({ message: "Email tidak terdaftar!" });
@@ -229,7 +229,7 @@ app.post('/auth/forgot-password', (req, res) => {
                 (err) => {
                     if (err) return res.status(500).json({ error: err.message });
 
-                    res.json({ 
+                    res.json({
                         message: `Kode reset password telah dikirim ke ${email}.`,
                         resetCode: resetCode,
                         expiresIn: '15 menit'
@@ -284,7 +284,7 @@ app.post('/auth/reset-password', async (req, res) => {
 
     try {
         const decoded = jwt.verify(resetToken, process.env.JWT_SECRET || 'rahasia_parfum');
-        
+
         if (decoded.purpose !== 'password-reset') {
             return res.status(400).json({ message: "Token tidak valid untuk reset password!" });
         }
@@ -429,7 +429,7 @@ app.get('/products/:id/reviews', (req, res) => {
         JOIN users u ON r.user_id = u.id 
         WHERE r.product_id = ? 
         ORDER BY r.created_at DESC`;
-    
+
     db.query(query, [req.params.id], (err, results) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json({ data: results });
@@ -474,12 +474,12 @@ app.get('/cart', authenticateToken, (req, res) => {
 app.patch('/cart/:id', authenticateToken, (req, res) => {
     const { quantity } = req.body;
     const cartId = req.params.id;
-    db.query('UPDATE cart SET quantity = ? WHERE id = ? AND user_id = ?', 
-    [quantity, cartId, req.user.id], (err, result) => {
-        if (err) return res.status(500).json({ error: err.message });
-        if (result.affectedRows === 0) return res.status(404).json({ message: "Item tidak ditemukan!" });
-        res.json({ message: "Jumlah pesanan berhasil diupdate!" });
-    });
+    db.query('UPDATE cart SET quantity = ? WHERE id = ? AND user_id = ?',
+        [quantity, cartId, req.user.id], (err, result) => {
+            if (err) return res.status(500).json({ error: err.message });
+            if (result.affectedRows === 0) return res.status(404).json({ message: "Item tidak ditemukan!" });
+            res.json({ message: "Jumlah pesanan berhasil diupdate!" });
+        });
 });
 
 // Hapus Item dari Cart
@@ -508,34 +508,67 @@ app.post('/orders/checkout', authenticateToken, (req, res) => {
         let totalHarga = 0;
         cartItems.forEach(item => { totalHarga += (item.harga * item.quantity); });
 
-        db.query('INSERT INTO orders (user_id, total_harga, status, created_at) VALUES (?, ?, "Pending", NOW())', 
-        [userId, totalHarga], (err, orderResult) => {
-            if (err) return res.status(500).json({ error: err.message });
-            
-            const orderId = orderResult.insertId;
-            const values = cartItems.map(item => [orderId, item.product_id, item.quantity]);
-
-            db.query('INSERT INTO order_items (order_id, product_id, quantity) VALUES ?', [values], (err) => {
+        db.query('INSERT INTO orders (user_id, total_harga, status, created_at) VALUES (?, ?, "Pending", NOW())',
+            [userId, totalHarga], (err, orderResult) => {
                 if (err) return res.status(500).json({ error: err.message });
 
-                db.query('DELETE FROM cart WHERE user_id = ?', [userId], () => {
-                    res.json({ message: "Checkout berhasil!", order_id: orderId, total_bayar: totalHarga });
+                const orderId = orderResult.insertId;
+                const values = cartItems.map(item => [orderId, item.product_id, item.quantity]);
 
-                    // SOCKET.IO: Emit event pesanan baru ke admin
-                    const orderData = {
-                        id: orderId,
-                        order_id: orderId,
-                        user_id: userId,
-                        customer_name: userName,
-                        total_harga: totalHarga,
-                        status: 'Pending',
-                        created_at: new Date().toISOString()
-                    };
-                    io.to('admin_room').emit('new_order', orderData);
-                    console.log(`[Socket.IO] Emitted new_order #${orderId} to admin_room`);
+                db.query('INSERT INTO order_items (order_id, product_id, quantity) VALUES ?', [values], (err) => {
+                    if (err) return res.status(500).json({ error: err.message });
+
+                    db.query('DELETE FROM cart WHERE user_id = ?', [userId], () => {
+                        // SOCKET.IO: Emit event pesanan baru ke admin
+                        const orderData = {
+                            id: orderId,
+                            order_id: orderId,
+                            user_id: userId,
+                            customer_name: userName,
+                            total_harga: totalHarga,
+                            status: 'Pending',
+                            created_at: new Date().toISOString()
+                        };
+                        io.to('admin_room').emit('new_order', orderData);
+                        console.log(`[Socket.IO] Emitted new_order #${orderId} to admin_room`);
+
+                        // Buat transaksi Midtrans
+                        const midtransOrderId = `ORDER-${orderId}-${Date.now()}`;
+                        let parameter = {
+                            "transaction_details": {
+                                "order_id": midtransOrderId,
+                                "gross_amount": parseInt(totalHarga)
+                            },
+                            "customer_details": {
+                                "first_name": userName,
+                                "email": req.user.email || "customer@mail.com"
+                            },
+                            "usage_limit": 1
+                        };
+
+                        snap.createTransaction(parameter)
+                            .then((transaction) => {
+                                console.log(`[Midtrans] Token generated successfully for order #${orderId}`);
+                                res.json({
+                                    message: "Checkout berhasil!",
+                                    order_id: orderId,
+                                    total_bayar: totalHarga,
+                                    midtrans_token: transaction.token,
+                                    midtrans_client_key: MIDTRANS_CLIENT_KEY
+                                });
+                            })
+                            .catch((midtransErr) => {
+                                console.error(`[Midtrans] Error generating token for order #${orderId}:`, midtransErr.message);
+                                res.json({
+                                    message: "Checkout berhasil!",
+                                    order_id: orderId,
+                                    total_bayar: totalHarga,
+                                    midtrans_error: midtransErr.message
+                                });
+                            });
+                    });
                 });
             });
-        });
     });
 });
 
@@ -543,7 +576,7 @@ app.post('/orders/checkout', authenticateToken, (req, res) => {
 app.get('/orders/my-orders', authenticateToken, (req, res) => {
     const userId = req.user.id;
     const query = 'SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC';
-    
+
     db.query(query, [userId], (err, results) => {
         if (err) return res.status(500).json({ error: err.message });
         if (results.length === 0) {
@@ -604,7 +637,7 @@ app.post('/payments/create', authenticateToken, (req, res) => {
 
     let parameter = {
         "transaction_details": {
-            "order_id": String(order_id), 
+            "order_id": String(order_id),
             "gross_amount": parseInt(total_harga)
         },
         "customer_details": {
@@ -615,26 +648,26 @@ app.post('/payments/create', authenticateToken, (req, res) => {
     };
 
     console.log("--- Mengirim Request ke Midtrans ---");
-    
+
     snap.createTransaction(parameter)
         .then((transaction) => {
             console.log("Berhasil mendapatkan Token!");
-            res.json({ 
+            res.json({
                 message: "Transaksi berhasil dibuat",
                 token: transaction.token,
-                redirect_url: transaction.redirect_url 
+                redirect_url: transaction.redirect_url
             });
         })
         .catch((e) => {
             console.error("!!! ERROR MIDTRANS !!!");
             console.error("Status Code:", e.httpStatusCode);
             console.error("Message:", e.message);
-            
+
             if (e.ApiResponse) {
                 console.error("Detail API:", JSON.stringify(e.ApiResponse, null, 2));
             }
-            
-            res.status(e.httpStatusCode || 500).json({ 
+
+            res.status(e.httpStatusCode || 500).json({
                 error: e.message,
                 details: e.ApiResponse ? e.ApiResponse.error_messages : null
             });
@@ -647,11 +680,17 @@ app.post('/payments/notification', (req, res) => {
 
     snap.transaction.notification(notificationJson)
         .then((statusResponse) => {
-            let orderId = statusResponse.order_id;
-            let transactionStatus = statusResponse.transaction_status;
-            let fraudStatus = statusResponse.fraud_status;
+            const orderId = statusResponse.order_id;
+            const transactionStatus = statusResponse.transaction_status;
+            const fraudStatus = statusResponse.fraud_status;
 
-            console.log(`Webhook Received: Order ID: ${orderId}, Status: ${transactionStatus}`);
+            let dbOrderId = orderId;
+            if (orderId && orderId.startsWith('ORDER-')) {
+                const parts = orderId.split('-');
+                dbOrderId = parts[1];
+            }
+
+            console.log(`Webhook Received: Order ID: ${orderId} (DB ID: ${dbOrderId}), Status: ${transactionStatus}`);
 
             let finalStatus = 'Pending';
             if (transactionStatus === 'capture') {
@@ -669,24 +708,24 @@ app.post('/payments/notification', (req, res) => {
             }
 
             const updateQuery = 'UPDATE orders SET status = ? WHERE id = ?';
-            db.query(updateQuery, [finalStatus, orderId], (err, result) => {
+            db.query(updateQuery, [finalStatus, dbOrderId], (err, result) => {
                 if (err) {
                     console.error("Gagal mengupdate status pesanan:", err.message);
                     return res.status(500).json({ error: err.message });
                 }
 
-                console.log(`Order ${orderId} berhasil diupdate ke status: ${finalStatus}`);
+                console.log(`Order ${dbOrderId} berhasil diupdate ke status: ${finalStatus}`);
                 res.json({ message: "Notification handled successfully!" });
 
                 // SOCKET.IO: Emit status pembayaran ke room user & admin
                 const paymentData = {
-                    orderId: orderId,
+                    orderId: dbOrderId,
                     status: finalStatus,
                     timestamp: new Date().toISOString()
                 };
 
-                io.to(`order_${orderId}`).emit('payment_status_update', paymentData);
-                console.log(`[Socket.IO] Emitted payment_status_update to order_${orderId}: ${finalStatus}`);
+                io.to(`order_${dbOrderId}`).emit('payment_status_update', paymentData);
+                console.log(`[Socket.IO] Emitted payment_status_update to order_${dbOrderId}: ${finalStatus}`);
 
                 io.to('admin_room').emit('order_status_changed', paymentData);
                 console.log(`[Socket.IO] Emitted order_status_changed to admin_room`);

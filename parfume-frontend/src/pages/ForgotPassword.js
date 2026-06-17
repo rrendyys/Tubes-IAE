@@ -229,7 +229,7 @@ const ForgotPassword = () => {
                         <div className="forgot-icon-circle">
                             <span>🔒</span>
                         </div>
-                        <h1 className="forgot-title">Lupa Password?</h1>
+                        <h1 className="forgot-title">LUPA PASSWORD</h1>
                         <p className="forgot-subtitle">
                             Masukkan email yang terdaftar dan kami akan mengirimkan kode verifikasi.
                         </p>
@@ -266,7 +266,7 @@ const ForgotPassword = () => {
                         <div className="forgot-icon-circle">
                             <span>📧</span>
                         </div>
-                        <h1 className="forgot-title">Masukkan Kode</h1>
+                        <h1 className="forgot-title">MASUKKAN KODE</h1>
                         <p className="forgot-subtitle">
                             Kode 6 digit telah dikirim ke <strong>{email}</strong>
                         </p>
@@ -323,7 +323,7 @@ const ForgotPassword = () => {
                         <div className="forgot-icon-circle">
                             <span>🔑</span>
                         </div>
-                        <h1 className="forgot-title">Password Baru</h1>
+                        <h1 className="forgot-title">PASSWORD BARU</h1>
                         <p className="forgot-subtitle">
                             Buat password baru untuk akun Anda. Minimal 6 karakter.
                         </p>
@@ -415,7 +415,7 @@ const ForgotPassword = () => {
                         <div className="forgot-success-circle">
                             <span>✓</span>
                         </div>
-                        <h1 className="forgot-title">Berhasil!</h1>
+                        <h1 className="forgot-title">BERHASIL!</h1>
                         <p className="forgot-subtitle">
                             Password Anda telah berhasil direset. Silakan login dengan password baru.
                         </p>

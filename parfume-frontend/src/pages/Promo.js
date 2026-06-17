@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingBag, User, LogOut, Bell, Search, ArrowRight, Copy, CheckCircle } from 'lucide-react';
 import '../styles/Promo.css';
 import '../styles/Home.css'; // For navbar/footer shared styles
+import promoHeroImage from '../assets/3BotolHMNS.jpeg';
 
 const Promo = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -145,7 +146,7 @@ const Promo = () => {
       {/* HERO SECTION */}
       <section className="promo-hero">
         <img 
-          src="https://images.unsplash.com/photo-1608501821300-4f99e58b4fac?q=80&w=2000&auto=format&fit=crop" 
+          src={promoHeroImage}
           alt="Promotions" 
           className="promo-hero-bg"
         />

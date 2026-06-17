@@ -24,7 +24,7 @@ const Cart = () => {
     setError('');
     try {
       const response = await cartAPI.get('/cart');
-      setCartItems(response.data.items || []);
+      setCartItems(response.data.keranjang || []);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load your luxury collection');
     } finally {
