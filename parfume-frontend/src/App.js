@@ -24,7 +24,6 @@ import AdminRoute from './components/AdminRoute';
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminProducts from './pages/admin/AdminProducts';
 import AdminUsers from './pages/admin/AdminUsers';
-import AdminSales from './pages/admin/AdminSales';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminProductForm from './pages/admin/AdminProductForm';
 
@@ -69,7 +68,7 @@ function App() {
           <Route path="products/new" element={<AdminProductForm />} />
           <Route path="products/edit/:id" element={<AdminProductForm />} />
           <Route path="users" element={<AdminUsers />} />
-          <Route path="sales" element={<AdminSales />} />
+          <Route path="sales" element={<Navigate to="/admin/dashboard" replace />} />
         </Route>
 
         {/* FALLBACK */}

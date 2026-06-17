@@ -31,3 +31,14 @@ export const getBestSellers = async () => {
   const response = await cartAPI.get("/admin/best-seller");
   return response.data;
 };
+
+export const getMonthlySales = async () => {
+  const response = await authAPI.get("/admin/monthly-sales");
+  return response.data;
+};
+
+export const getFilteredRevenueAnalytics = async (period) => {
+  const response = await cartAPI.get(`/admin/revenue-analytics?period=${period}`);
+  return response.data;
+};
+

@@ -58,7 +58,7 @@ const Catalog = () => {
       const { cartAPI } = await import('../api/axiosConfig');
       const response = await cartAPI.get('/cart');
       const items = response.data.keranjang || [];
-      const count = items.reduce((total, item) => total + item.jumlah, 0);
+      const count = items.reduce((total, item) => total + (item.quantity || item.jumlah || 0), 0);
       setCartCount(count);
     } catch (err) {
       console.error("Error fetching cart count:", err);

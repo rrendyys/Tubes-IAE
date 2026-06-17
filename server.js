@@ -612,9 +612,245 @@ app.get('/orders/check-stock/:product_id', (req, res) => {
 
 // Lihat Pendapatan (Admin Only)
 app.get('/admin/revenue', authenticateToken, (req, res) => {
-    db.query('SELECT SUM(total_harga) AS total_pendapatan, COUNT(*) AS total_transaksi FROM orders', (err, result) => {
+    db.query('SELECT SUM(total_harga) AS total_pendapatan, COUNT(*) AS total_transaksi FROM orders WHERE status IN ("Success", "success")', (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json(result[0]);
+    });
+});
+
+// Get Sales Logs (Admin Only)
+app.get('/admin/sales-logs', authenticateToken, (req, res) => {
+    const query = `
+        SELECT o.id, o.total_harga, o.status, o.created_at, u.nama as customer_name
+        FROM orders o
+        LEFT JOIN users u ON o.user_id = u.id
+        ORDER BY o.created_at DESC
+        LIMIT 50`;
+    db.query(query, (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
+    });
+});
+
+// Get Best Seller Products (Admin Only)
+app.get('/admin/best-seller', authenticateToken, (req, res) => {
+    const query = `
+        SELECT p.nama_parfum, p.brand, p.harga, SUM(oi.quantity) as total_sold
+        FROM order_items oi
+        JOIN perfumes p ON oi.product_id = p.id
+        GROUP BY oi.product_id, p.nama_parfum, p.brand, p.harga
+        ORDER BY total_sold DESC
+        LIMIT 10`;
+    db.query(query, (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
+    });
+});
+
+// Get Monthly Sales (Admin Only)
+app.get('/admin/monthly-sales', authenticateToken, (req, res) => {
+    const query = `
+        SELECT DATE_FORMAT(created_at, '%b') as month, SUM(total_harga) as sales 
+        FROM orders 
+        WHERE status IN ('Success', 'success')
+        GROUP BY DATE_FORMAT(created_at, '%b'), MONTH(created_at)
+        ORDER BY MONTH(created_at) ASC`;
+    db.query(query, (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
+    });
+});
+
+// Get Filtered Revenue Analytics (Admin Only)
+app.get('/admin/revenue-analytics', authenticateToken, (req, res) => {
+    if (req.user.role !== 'admin') {
+        return res.status(403).json({ message: "Akses khusus Admin!" });
+    }
+
+    const { period } = req.query; // 'weekly', 'monthly', or 'yearly'
+    
+    let dateCondition = '';
+    let joinDateCondition = '';
+    let barGroupBy = '';
+    let barSelect = '';
+    let barOrder = '';
+    let barDataFormatter = null;
+
+    if (period === 'weekly') {
+        // Last 7 days
+        dateCondition = "created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)";
+        joinDateCondition = "o.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)";
+        barSelect = "DATE_FORMAT(created_at, '%Y-%m-%d') as date_label, SUM(total_harga) as sales";
+        barGroupBy = "DATE_FORMAT(created_at, '%Y-%m-%d')";
+        barOrder = "DATE_FORMAT(created_at, '%Y-%m-%d') ASC";
+        
+        barDataFormatter = (results) => {
+            const days = [];
+            const dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
+            
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                
+                const year = d.getFullYear();
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                const dateStr = `${year}-${month}-${day}`;
+                
+                const dayName = dayNames[d.getDay()];
+                const dateLabel = `${d.getDate()} ${monthNames[d.getMonth()]}`;
+                days.push({
+                    key: dateStr,
+                    label: `${dayName}, ${dateLabel}`,
+                    shortLabel: dayName,
+                    sales: 0
+                });
+            }
+            
+            results.forEach(row => {
+                let rowDateStr = '';
+                if (row.date_label instanceof Date) {
+                    rowDateStr = row.date_label.toISOString().split('T')[0];
+                } else {
+                    rowDateStr = String(row.date_label).split('T')[0];
+                }
+                
+                const match = days.find(day => day.key === rowDateStr);
+                if (match) {
+                    match.sales = Number(row.sales) || 0;
+                }
+            });
+            
+            return days.map(d => ({ label: d.shortLabel, fullLabel: d.label, sales: d.sales }));
+        };
+    } else if (period === 'monthly') {
+        // Last 30 days
+        dateCondition = "created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)";
+        joinDateCondition = "o.created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)";
+        barSelect = "DATE_FORMAT(created_at, '%Y-%m-%d') as date_label, SUM(total_harga) as sales";
+        barGroupBy = "DATE_FORMAT(created_at, '%Y-%m-%d')";
+        barOrder = "DATE_FORMAT(created_at, '%Y-%m-%d') ASC";
+        
+        barDataFormatter = (results) => {
+            const days = [];
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
+            
+            for (let i = 29; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                
+                const year = d.getFullYear();
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                const dateStr = `${year}-${month}-${day}`;
+                
+                const dateLabel = `${d.getDate()} ${monthNames[d.getMonth()]}`;
+                days.push({
+                    key: dateStr,
+                    label: dateLabel,
+                    sales: 0
+                });
+            }
+            
+            results.forEach(row => {
+                let rowDateStr = '';
+                if (row.date_label instanceof Date) {
+                    rowDateStr = row.date_label.toISOString().split('T')[0];
+                } else {
+                    rowDateStr = String(row.date_label).split('T')[0];
+                }
+                
+                const match = days.find(day => day.key === rowDateStr);
+                if (match) {
+                    match.sales = Number(row.sales) || 0;
+                }
+            });
+            
+            return days.map(d => ({ label: d.label, sales: d.sales }));
+        };
+    } else {
+        // yearly, group by month of current year
+        dateCondition = "YEAR(created_at) = YEAR(CURDATE())";
+        joinDateCondition = "YEAR(o.created_at) = YEAR(CURDATE())";
+        barSelect = "MONTH(created_at) as month_num, SUM(total_harga) as sales";
+        barGroupBy = "MONTH(created_at)";
+        barOrder = "MONTH(created_at) ASC";
+        
+        barDataFormatter = (results) => {
+            const months_id = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
+            const data = months_id.map((name, idx) => ({
+                label: name,
+                sales: 0
+            }));
+            
+            results.forEach(row => {
+                const monthIdx = row.month_num - 1;
+                if (monthIdx >= 0 && monthIdx < 12) {
+                    data[monthIdx].sales = Number(row.sales) || 0;
+                }
+            });
+            
+            return data;
+        };
+    }
+
+    // Query 1: Total Revenue for period
+    const totalRevQuery = `
+        SELECT SUM(total_harga) as total_revenue, COUNT(*) as total_orders
+        FROM orders 
+        WHERE status IN ('Success', 'success') AND ${dateCondition}
+    `;
+
+    db.query(totalRevQuery, (err, revResult) => {
+        if (err) return res.status(500).json({ error: err.message });
+        
+        const total_revenue = Number(revResult[0].total_revenue) || 0;
+        const total_orders = Number(revResult[0].total_orders) || 0;
+
+        // Query 2: Bar Chart Data
+        const barQuery = `
+            SELECT ${barSelect}
+            FROM orders
+            WHERE status IN ('Success', 'success') AND ${dateCondition}
+            GROUP BY ${barGroupBy}
+            ORDER BY ${barOrder}
+        `;
+
+        db.query(barQuery, (err, barResults) => {
+            if (err) return res.status(500).json({ error: err.message });
+            
+            const barChartData = barDataFormatter(barResults);
+
+            // Query 3: Pie Chart Data (Top 5 Best Seller perfumes for period)
+            const pieQuery = `
+                SELECT p.nama_parfum as name, SUM(oi.quantity) as value
+                FROM order_items oi
+                JOIN perfumes p ON oi.product_id = p.id
+                JOIN orders o ON oi.order_id = o.id
+                WHERE o.status IN ('Success', 'success') AND ${joinDateCondition}
+                GROUP BY oi.product_id, p.nama_parfum
+                ORDER BY value DESC
+                LIMIT 5
+            `;
+
+            db.query(pieQuery, (err, pieResults) => {
+                if (err) return res.status(500).json({ error: err.message });
+                
+                const pieChartData = pieResults.map(row => ({
+                    name: row.name,
+                    value: Number(row.value) || 0
+                })).filter(row => row.value > 0);
+
+                res.json({
+                    period,
+                    totalRevenue: total_revenue,
+                    totalOrders: total_orders,
+                    barChartData,
+                    pieChartData
+                });
+            });
+        });
     });
 });
 
