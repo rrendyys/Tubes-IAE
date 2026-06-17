@@ -1,197 +1,320 @@
-/* ============================= */
-/* 🔥 RESET */
-/* ============================= */
+/* ================================= */
+/* RESET */
+/* ================================= */
 
 * {
-  box-sizing: border-box;
   margin: 0;
   padding: 0;
+  box-sizing: border-box;
 }
 
-
-/* ============================= */
-/* 🤍 BACKGROUND PUTIH */
-/* ============================= */
+/* ================================= */
+/* LOGIN PAGE */
+/* ================================= */
 
 .auth-container {
   min-height: 100vh;
+  background: #f5f5f2;
+
   display: flex;
   justify-content: center;
   align-items: center;
 
-  background: #ffffff;
-  /* 🔥 FULL PUTIH */
+  font-family: "Inter", sans-serif;
 }
 
-
-/* ============================= */
-/* 📦 CONTAINER (GLASS + GLOW) */
-/* ============================= */
+/* ================================= */
+/* FORM WRAPPER */
+/* ================================= */
 
 .auth-box {
-  width: 100%;
-  max-width: 400px;
-  padding: 40px 30px;
+  width: 420px;
 
-  border-radius: 25px;
+  background: transparent;
 
-  /* 🔥 GLASS HALUS */
-  background: rgba(255, 255, 255, 0.7);
+  padding: 0;
 
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border: none;
+  box-shadow: none;
 
-  border: 1px solid rgba(255, 170, 100, 0.4);
+  animation: fadeUp 0.7s ease;
+}
 
-  /* 🔥 GLOW ELEGAN */
-  box-shadow:
-    0 10px 25px rgba(0, 0, 0, 0.05),
-    0 0 25px rgba(255, 140, 0, 0.25);
+/* ================================= */
+/* TITLE */
+/* ================================= */
 
+.auth-box h1,
+.auth-box h2 {
   text-align: center;
+
+  font-size: 52px;
+  font-weight: 300;
+
+  letter-spacing: 8px;
+  text-transform: uppercase;
+
+  margin-bottom: 60px;
+
+  color: #1d1d1d;
+}
+
+/* ================================= */
+/* LABEL */
+/* ================================= */
+
+.auth-box label {
+  display: block;
+
+  font-size: 14px;
+  font-weight: 500;
+
+  margin-bottom: 8px;
+
+  color: #444;
+}
+
+/* ================================= */
+/* INPUT */
+/* ================================= */
+
+.auth-box input[type="email"],
+.auth-box input[type="password"],
+.auth-box input[type="text"] {
+  width: 100%;
+
+  background: transparent;
+
+  border: none;
+  border-bottom: 1px solid #999;
+
+  padding: 16px 0;
+
+  margin-bottom: 30px;
+
+  font-size: 16px;
+
+  color: #111;
+
+  transition: all 0.3s ease;
+}
+
+.auth-box input::placeholder {
+  color: #aaa;
+}
+
+/* Hover */
+
+.auth-box input:hover {
+  border-bottom: 1px solid #111;
+}
+
+/* Focus */
+
+.auth-box input:focus {
+  outline: none;
+
+  border-bottom: 2px solid #111;
+
+  transform: translateY(-2px);
+
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+}
+
+/* ================================= */
+/* PASSWORD WRAPPER */
+/* ================================= */
+
+.password-wrapper {
+  position: relative;
+}
+
+.toggle-password {
+  position: absolute;
+
+  right: 0;
+  top: 35%;
+
+  transform: translateY(-50%);
+
+  cursor: pointer;
+
+  font-size: 18px;
+
+  color: #777;
+
   transition: 0.3s;
 }
 
-.auth-box:hover {
-  transform: scale(1.01);
+.toggle-password:hover {
+  color: #111;
 }
 
+/* ================================= */
+/* REMEMBER ME */
+/* ================================= */
 
-/* ============================= */
-/* 🧾 TEXT */
-/* ============================= */
-
-.auth-title {
-  font-size: 32px;
-  font-weight: bold;
-  margin-bottom: 30px;
-  color: #222;
-}
-
-.auth-subtitle {
-  margin-bottom: 20px;
-  color: #666;
-}
-
-
-/* ============================= */
-/* 📥 FORM */
-/* ============================= */
-
-.form-group {
-  text-align: left;
-  margin-bottom: 20px;
-}
-
-.form-group label {
-  font-weight: 600;
-  display: block;
-  margin-bottom: 6px;
-  color: #333;
-}
-
-
-/* ============================= */
-/* ✨ INPUT */
-/* ============================= */
-
-.form-group input {
-  width: 100%;
-  padding: 12px;
-  border-radius: 10px;
-
-  background: #ffffff;
-
-  border: 1px solid #ddd;
-
-  outline: none;
-  font-size: 14px;
-}
-
-.form-group input::placeholder {
-  color: #888;
-}
-
-.form-group input:focus {
-  border-color: #ff8a00;
-}
-
-
-/* ============================= */
-/* ⚙️ OPTIONS */
-/* ============================= */
-
-.options {
+.auth-options {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+
+  margin-bottom: 35px;
+}
+
+.auth-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  cursor: pointer;
+
   font-size: 14px;
 }
 
-.forgot-link {
-  color: #ff6600;
+.auth-options input[type="checkbox"] {
+  width: auto;
+}
+
+/* ================================= */
+/* FORGOT PASSWORD */
+/* ================================= */
+
+.auth-options a {
   text-decoration: none;
-}
 
-.forgot-link:hover {
-  text-decoration: underline;
-}
+  color: #555;
 
-
-/* ============================= */
-/* 🔘 BUTTON */
-/* ============================= */
-
-.submit-btn {
-  width: 100%;
-  padding: 14px;
-  border: none;
-  border-radius: 12px;
-
-  background: linear-gradient(90deg, #ff8c00, #ff3d5a);
-  color: white;
-
-  font-weight: bold;
-  font-size: 16px;
-
-  cursor: pointer;
   transition: 0.3s;
 }
 
-.submit-btn:hover {
-  opacity: 0.9;
+.auth-options a:hover {
+  color: #111;
 }
 
+/* ================================= */
+/* BUTTON */
+/* ================================= */
 
-/* ============================= */
-/* ❌ ERROR */
-/* ============================= */
+.auth-btn,
+.auth-box button {
+  width: 100%;
 
-.error-message {
-  background: #ffe5e5;
-  color: red;
-  padding: 10px;
-  border-radius: 6px;
-  margin-bottom: 15px;
-}
+  background: #111;
+  color: white;
 
+  border: none;
 
-/* ============================= */
-/* 🔗 LINK */
-/* ============================= */
+  padding: 18px;
 
-.auth-link {
-  margin-top: 20px;
+  cursor: pointer;
+
   font-size: 14px;
-  color: #333;
+  font-weight: 500;
+
+  letter-spacing: 4px;
+  text-transform: uppercase;
+
+  position: relative;
+
+  overflow: hidden;
+
+  transition: 0.3s;
 }
 
-.auth-link a {
-  color: #ff3d5a;
+/* Shine Effect */
+
+.auth-btn::before,
+.auth-box button::before {
+  content: "";
+
+  position: absolute;
+
+  top: 0;
+  left: -100%;
+
+  width: 100%;
+  height: 100%;
+
+  background: rgba(255, 255, 255, 0.15);
+
+  transition: 0.5s;
+}
+
+.auth-btn:hover::before,
+.auth-box button:hover::before {
+  left: 100%;
+}
+
+.auth-btn:hover,
+.auth-box button:hover {
+  background: #000;
+
+  transform: translateY(-2px);
+
+  box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15);
+}
+
+/* ================================= */
+/* REGISTER LINK */
+/* ================================= */
+
+.auth-footer {
+  text-align: center;
+
+  margin-top: 30px;
+
+  font-size: 14px;
+
+  color: #666;
+}
+
+.auth-footer a {
   text-decoration: none;
+
+  color: #111;
+
+  font-weight: 500;
+
+  transition: 0.3s;
 }
 
-.auth-link a:hover {
-  text-decoration: underline;
+.auth-footer a:hover {
+  opacity: 0.7;
+}
+
+/* ================================= */
+/* PAGE ANIMATION */
+/* ================================= */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+
+    transform: translateY(40px);
+  }
+
+  to {
+    opacity: 1;
+
+    transform: translateY(0);
+  }
+}
+
+/* ================================= */
+/* MOBILE */
+/* ================================= */
+
+@media (max-width: 768px) {
+
+  .auth-box {
+    width: 90%;
+  }
+
+  .auth-box h1,
+  .auth-box h2 {
+    font-size: 38px;
+    letter-spacing: 5px;
+  }
+
 }

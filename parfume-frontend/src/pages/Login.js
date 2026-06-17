@@ -9,6 +9,7 @@ const Login = () => {
     password: ''
   });
 
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -16,7 +17,8 @@ const Login = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+
+    setFormData((prev) => ({
       ...prev,
       [name]: value
     }));
@@ -24,6 +26,7 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError('');
     setLoading(true);
 
@@ -40,7 +43,6 @@ const Login = () => {
       } else {
         navigate('/');
       }
-
     } catch (err) {
       setError(err.response?.data?.message || 'Login gagal');
     } finally {
@@ -52,58 +54,88 @@ const Login = () => {
     <div className="auth-container">
       <div className="auth-box">
 
-        {/* TITLE */}
-        <h1 className="auth-title">Login</h1>
+        <h1>LOGIN</h1>
 
-        {/* ❌ SUBTITLE DIHAPUS */}
-
-        {error && <div className="error-message">{error}</div>}
+        {error && (
+          <div className="error-message">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
 
           <div className="form-group">
             <label>Email</label>
+
             <input
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
               required
-              placeholder="enter your email"
+              placeholder="Enter your email"
             />
           </div>
 
           <div className="form-group">
             <label>Password</label>
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-              placeholder="Enter your password"
-            />
+
+            <div className="password-wrapper">
+
+              <input
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                required
+                placeholder="Enter your password"
+              />
+
+              <span
+                className="toggle-password"
+                onClick={() =>
+                  setShowPassword(!showPassword)
+                }
+              >
+                {showPassword ? '🙈' : '👁'}
+              </span>
+
+            </div>
+
           </div>
 
-          <div className="options">
+          <div className="auth-options">
+
             <label>
-              <input type="checkbox" /> Remember Me
+              <input type="checkbox" />
+              Remember Me
             </label>
 
-            <Link to="/forgot-password" className="forgot-link">
+            <Link
+              to="/forgot-password"
+              className="forgot-link"
+            >
               Forgot Password?
             </Link>
+
           </div>
 
-          <button type="submit" disabled={loading} className="submit-btn">
+          <button
+            type="submit"
+            disabled={loading}
+            className="auth-btn"
+          >
             {loading ? 'Sedang Login...' : 'Login'}
           </button>
 
         </form>
 
-        <p className="auth-link">
-          Not registered yet? <Link to="/register">Create an account ↗</Link>
-        </p>
+        <div className="auth-footer">
+          Not registered yet?{' '}
+          <Link to="/register">
+            Create an account ↗
+          </Link>
+        </div>
 
       </div>
     </div>
