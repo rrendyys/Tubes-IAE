@@ -2,6 +2,7 @@ const express = require('express');
 const mysql = require('mysql2');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 require('dotenv').config();
 
 const app = express();
@@ -164,7 +165,7 @@ app.patch('/auth/update-password', authenticateToken, async (req, res) => {
     });
 });
 
-// 5. ENDPOINT FORGOT PASSWORD (Dummy Response)
+// 5. ENDPOINT FORGOT PASSWORD — generates a 6-digit OTP code
 app.post('/auth/forgot-password', (req, res) => {
     const { email } = req.body;
     
@@ -172,15 +173,98 @@ app.post('/auth/forgot-password', (req, res) => {
         if (err) return res.status(500).json({ error: err.message });
         if (results.length === 0) return res.status(404).json({ message: "Email tidak terdaftar!" });
 
-        res.json({ 
-            message: `Instruksi reset password telah dikirim ke ${email}. Silakan cek inbox Anda.` 
+        const user = results[0];
+        // Generate 6-digit OTP code
+        const resetCode = crypto.randomInt(100000, 999999).toString();
+        // Expires in 15 minutes
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+        // Invalidate any existing reset codes for this user
+        db.query('UPDATE password_resets SET used = 1 WHERE user_id = ? AND used = 0', [user.id], () => {
+            // Insert new reset code
+            db.query(
+                'INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)',
+                [user.id, resetCode, expiresAt],
+                (err) => {
+                    if (err) return res.status(500).json({ error: err.message });
+
+                    res.json({ 
+                        message: `Kode reset password telah dikirim ke ${email}.`,
+                        // In production, this would be sent via email.
+                        // For demo purposes, we return it directly:
+                        resetCode: resetCode,
+                        expiresIn: '15 menit'
+                    });
+                }
+            );
         });
     });
 });
 
-// 6. ENDPOINT RESET PASSWORD (Dummy Page)
-app.get('/auth/reset-password', (req, res) => {
-    res.send("<h1>Halaman Reset Password</h1><p>Silakan masukkan password baru Anda.</p>");
+// 6. ENDPOINT VERIFY RESET CODE
+app.post('/auth/verify-reset-code', (req, res) => {
+    const { email, code } = req.body;
+
+    db.query('SELECT * FROM users WHERE email = ?', [email], (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (results.length === 0) return res.status(404).json({ message: "Email tidak terdaftar!" });
+
+        const user = results[0];
+
+        db.query(
+            'SELECT * FROM password_resets WHERE user_id = ? AND token = ? AND used = 0 AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1',
+            [user.id, code],
+            (err, resetResults) => {
+                if (err) return res.status(500).json({ error: err.message });
+                if (resetResults.length === 0) {
+                    return res.status(400).json({ message: "Kode tidak valid atau sudah kadaluarsa!" });
+                }
+
+                // Generate a temporary JWT token for the reset operation
+                const resetToken = jwt.sign(
+                    { id: user.id, resetId: resetResults[0].id, purpose: 'password-reset' },
+                    process.env.JWT_SECRET || 'rahasia_parfum',
+                    { expiresIn: '15m' }
+                );
+
+                res.json({
+                    message: "Kode valid! Silakan masukkan password baru.",
+                    resetToken
+                });
+            }
+        );
+    });
+});
+
+// 7. ENDPOINT RESET PASSWORD — set new password using reset token
+app.post('/auth/reset-password', async (req, res) => {
+    const { resetToken, newPassword } = req.body;
+
+    if (!resetToken || !newPassword) {
+        return res.status(400).json({ message: "Token dan password baru harus diisi!" });
+    }
+
+    try {
+        const decoded = jwt.verify(resetToken, process.env.JWT_SECRET || 'rahasia_parfum');
+        
+        if (decoded.purpose !== 'password-reset') {
+            return res.status(400).json({ message: "Token tidak valid untuk reset password!" });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        // Update password
+        db.query('UPDATE users SET password = ? WHERE id = ?', [hashedPassword, decoded.id], (err) => {
+            if (err) return res.status(500).json({ error: err.message });
+
+            // Mark reset code as used
+            db.query('UPDATE password_resets SET used = 1 WHERE id = ?', [decoded.resetId]);
+
+            res.json({ message: "Password berhasil direset! Silakan login dengan password baru." });
+        });
+    } catch (error) {
+        return res.status(400).json({ message: "Token reset tidak valid atau sudah kadaluarsa!" });
+    }
 });
 
 const PORT = process.env.PORT || 5001;
