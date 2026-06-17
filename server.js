@@ -387,10 +387,17 @@ app.post('/products', authenticateToken, upload.single('gambar'), (req, res) => 
 });
 
 // Update Parfum (Admin)
-app.patch('/products/:id', authenticateToken, (req, res) => {
-    const { nama_parfum, brand, harga, stok, deskripsi } = req.body;
-    const query = 'UPDATE perfumes SET nama_parfum=?, brand=?, harga=?, stok=?, deskripsi=? WHERE id=?';
-    db.query(query, [nama_parfum, brand, harga, stok, deskripsi, req.params.id], (err) => {
+app.patch('/products/:id', authenticateToken, upload.single('gambar'), (req, res) => {
+    const { nama_parfum, brand, harga, stok, deskripsi, kategori } = req.body;
+    let query = 'UPDATE perfumes SET nama_parfum=?, brand=?, harga=?, stok=?, deskripsi=?, kategori=? WHERE id=?';
+    let params = [nama_parfum, brand, harga, stok, deskripsi, kategori, req.params.id];
+
+    if (req.file) {
+        query = 'UPDATE perfumes SET nama_parfum=?, brand=?, harga=?, stok=?, deskripsi=?, kategori=?, gambar=? WHERE id=?';
+        params = [nama_parfum, brand, harga, stok, deskripsi, kategori, req.file.filename, req.params.id];
+    }
+
+    db.query(query, params, (err) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json({ message: "Data parfum berhasil diupdate!" });
     });
@@ -592,12 +599,48 @@ app.get('/orders/details/:id', authenticateToken, (req, res) => {
     const query = `
         SELECT oi.*, p.nama_parfum, p.brand 
         FROM order_items oi
-        JOIN perfumes p ON oi.product_id = p.id
+        LEFT JOIN perfumes p ON oi.product_id = p.id
         WHERE oi.order_id = ?`;
 
     db.query(query, [orderId], (err, results) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json(results);
+    });
+});
+
+// Update Order Status (Dari Frontend Frontend)
+app.post('/orders/update-status', authenticateToken, (req, res) => {
+    const { order_id, status } = req.body;
+    const userId = req.user.id;
+    
+    // Verifikasi bahwa order ini milik user yang sedang login (keamanan)
+    db.query('SELECT * FROM orders WHERE id = ? AND user_id = ?', [order_id, userId], (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (results.length === 0) return res.status(404).json({ message: "Pesanan tidak ditemukan atau Anda tidak berhak!" });
+        
+        // Cek status sebelumnya
+        const currentStatus = results[0].status;
+        
+        // Simpan status baru
+        db.query('UPDATE orders SET status = ? WHERE id = ?', [status, order_id], (updateErr) => {
+            if (updateErr) return res.status(500).json({ error: updateErr.message });
+            
+            // Jika baru saja menjadi Success, kurangi stok
+            if ((status === 'Success' || status === 'success') && currentStatus !== 'Success' && currentStatus !== 'success') {
+                db.query('SELECT product_id, quantity FROM order_items WHERE order_id = ?', [order_id], (err, items) => {
+                    if (!err && items && items.length > 0) {
+                        items.forEach(item => {
+                            db.query('UPDATE perfumes SET stok = GREATEST(stok - ?, 0) WHERE id = ?', [item.quantity, item.product_id]);
+                        });
+                    }
+                });
+            }
+
+            // Emit via socket ke admin agar dashboard Admin (termasuk sales-logs) terupdate realtime
+            io.to('admin_room').emit('order_status_changed', { order_id, status });
+            
+            res.json({ message: "Status pesanan berhasil diperbarui!" });
+        });
     });
 });
 

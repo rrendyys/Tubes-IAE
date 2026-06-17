@@ -4,20 +4,26 @@ import { cartAPI } from '../api/axiosConfig';
 import { useSocket, useOrderRoom } from '../hooks/useSocket';
 import '../styles/Checkout.css';
 
-// === MIDTRANS: Load Snap.js dynamically ===
 const loadSnapScript = () => {
   return new Promise((resolve, reject) => {
-    // Jika sudah ada, langsung resolve
     if (window.snap) {
       resolve(window.snap);
       return;
     }
 
-    // Cek apakah script sudah di-load sebelumnya
     const existingScript = document.querySelector('script[src*="snap.js"]');
     if (existingScript) {
-      existingScript.addEventListener('load', () => resolve(window.snap));
-      existingScript.addEventListener('error', () => reject(new Error('Failed to load Midtrans Snap.js')));
+      let attempts = 0;
+      const checker = setInterval(() => {
+        if (window.snap) {
+          clearInterval(checker);
+          resolve(window.snap);
+        } else if (attempts > 30) {
+          clearInterval(checker);
+          resolve(window.snap);
+        }
+        attempts++;
+      }, 100);
       return;
     }
 
@@ -146,11 +152,18 @@ const Checkout = () => {
         }
 
         window.snap.pay(midtrans_token, {
-          onSuccess: (result) => {
+          onSuccess: async (result) => {
             console.log('[Midtrans] Payment success:', result);
             setPaymentStatus('Paid');
             setCheckoutDone(true);
             setProcessing(false);
+            
+            // Beri tahu backend bahwa status pesanan sudah Success
+            try {
+              await cartAPI.post('/orders/update-status', { order_id: order_id, status: 'Success' });
+            } catch (err) {
+              console.error('Gagal update status ke backend:', err);
+            }
           },
           onPending: (result) => {
             console.log('[Midtrans] Payment pending:', result);
