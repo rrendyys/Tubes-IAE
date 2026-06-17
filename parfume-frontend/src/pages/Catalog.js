@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getAllProducts } from '../api/productService';
 import { ShoppingBag, Box, Truck, RefreshCw, LogIn, User, LogOut, Bell, Search, ArrowRight } from 'lucide-react';
+import { API_ENDPOINTS } from '../api/axiosConfig';
 import '../styles/Catalog.css';
 
 const Catalog = () => {
@@ -280,7 +281,7 @@ const Catalog = () => {
                         {/* Optional color dots could go here */}
                       </div>
                       <img 
-                        src={product.gambar ? `http://localhost:5002/uploads/${product.gambar}` : "https://images.unsplash.com/photo-1594035910387-fea47794261f?q=80&w=400&auto=format&fit=crop"} 
+                        src={product.gambar ? `${API_ENDPOINTS.PRODUCT}/uploads/${product.gambar}` : "https://images.unsplash.com/photo-1594035910387-fea47794261f?q=80&w=400&auto=format&fit=crop"} 
                         alt={product.nama_parfum} 
                         onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1594035910387-fea47794261f?q=80&w=400&auto=format&fit=crop"; }}
                       />

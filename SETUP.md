@@ -1,248 +1,113 @@
 # 🌸 Tubes IAE - Parfume Store Integration
 
-Integrasi lengkap antara React Frontend dengan Node.js Backend Services untuk aplikasi toko parfum.
+Integrasi lengkap antara React Frontend dengan Node.js Backend Server tunggal (Unified Server) untuk aplikasi toko parfum.
 
-## 📋 Struktur Backend Services
+## 📋 Struktur Backend Service
 
-Aplikasi menggunakan microservices architecture dengan 4 backend services:
+Aplikasi sekarang menggunakan arsitektur server terpadu (**Unified Server**) yang menyatukan semua layanan backend di port **5000**:
 
-| Service                  | Port | Fungsi                                        | Database    |
+| Service / Modul          | Port | Fungsi                                        | Database    |
 | ------------------------ | ---- | --------------------------------------------- | ----------- |
-| **Auth Service**         | 5001 | Registrasi, Login, Autentikasi Token JWT      | MySQL (IAE) |
-| **Product Service**      | 5002 | Manajemen Produk, Pencarian, Filter           | MySQL (IAE) |
-| **Cart Service**         | 5003 | Keranjang Belanja, Checkout, Midtrans Payment | MySQL (IAE) |
-| **Notification Service** | 5004 | Notifikasi Broadcast, User Notifications      | MySQL (IAE) |
+| **Unified Backend Server**| 5000 | Gabungan Auth, Product, Cart, & Notification  | MySQL (IAE) |
+
+Layanan terintegrasi ini mengeliminasi kebutuhan menjalankan 4 terminal terpisah dan memudahkan pengelolaan serta deployment lokal.
 
 ## 🚀 Cara Menjalankan
 
 ### 1. Setup Database
 
+Pastikan MySQL Anda berjalan di port default:
+
 ```bash
-# MySQL sudah perlu berjalan di localhost:3305
+# MySQL perlu berjalan di localhost
 # Database: IAE
 # User: root
 # Password: (kosong)
 ```
 
-### 2. Setup Backend Services
+### 2. Setup Backend Server
 
-Buka 4 terminal berbeda dan jalankan setiap service:
-
-**Terminal 1 - Auth Service:**
+Anda hanya perlu membuka **1 terminal** di root directory (`C:\xampp\htdocs\IAE`) dan menjalankan perintah berikut:
 
 ```bash
-cd C:\Users\pattan\Downloads\Tubes-IAE-main
-node auth-service.js
-# Running on http://localhost:5001
+# Install dependencies (jika baru pertama kali)
+npm install
+
+# Jalankan server utama
+node server.js
+# Running on http://localhost:5000
 ```
 
-**Terminal 2 - Product Service:**
-
-```bash
-cd C:\Users\pattan\Downloads\Tubes-IAE-main\product-service
-node product-service.js
-# Running on http://localhost:5002
-```
-
-**Terminal 3 - Cart Service:**
-
-```bash
-cd C:\Users\pattan\Downloads\Tubes-IAE-main\cart-service
-node cart-service.js
-# Running on http://localhost:5003
-```
-
-**Terminal 4 - Notification Service:**
-
-```bash
-cd C:\Users\pattan\Downloads\Tubes-IAE-main\notification-service
-node notification-service.js
-# Running on http://localhost:5004
-```
+*Atau* Anda dapat mengeklik file `start_services.bat` di root directory untuk menyalakan backend secara otomatis.
 
 ### 3. Setup Frontend
 
-Buka terminal baru:
+Buka terminal baru di direktori frontend (`C:\xampp\htdocs\IAE\parfume-frontend`):
 
 ```bash
-cd C:\Users\pattan\Downloads\Tubes-IAE-main\parfume-frontend
+cd parfume-frontend
 
 # Install dependencies (jika belum)
 npm install
 
-# Start React development server
+# Jalankan server development React
 npm start
 # Running on http://localhost:3000
 ```
 
+---
+
 ## 🔐 Konfigurasi API Endpoints
 
-File: `src/api/axiosConfig.js`
+File: `parfume-frontend/src/api/axiosConfig.js`
 
-Semua API endpoints sudah terkonfigurasi:
+Semua API endpoints telah dikonfigurasi untuk terhubung ke Unified Server di port **5000**:
 
-- **Auth API**: `http://localhost:5001`
-- **Product API**: `http://localhost:5002`
-- **Cart API**: `http://localhost:5003`
-- **Notification API**: `http://localhost:5004`
+- **Auth API**: `http://localhost:5000`
+- **Product API**: `http://localhost:5000`
+- **Cart API**: `http://localhost:5000`
+- **Notification API**: `http://localhost:5000`
 
-Axios instances otomatis menambahkan JWT token ke header setiap request jika user sudah login.
+Axios instances otomatis menyertakan JWT token ke header request jika user sudah berhasil login.
 
-## 📄 Pages & Routes
-
-### Public Routes
-
-- `/` - **Home** - Tampilan produk dengan filter pencarian
-- `/login` - **Login** - Login dengan email & password
-- `/register` - **Register** - Registrasi akun baru
-- `/product/:id` - **Product Detail** - Detail produk & tambah ke keranjang
-
-### Protected Routes (Perlu Login)
-
-- `/cart` - **Keranjang Belanja** - View & manage keranjang
-- `/checkout` - **Checkout** - Proses pemesanan & pembayaran
-- `/notifications` - **Notifikasi** - Daftar notifikasi
+---
 
 ## 🔑 Environment Variables (Backend)
 
-File: `.env` (root folder)
+File: `.env` (di root folder)
 
-```
-PORT=5001                    # Untuk Auth Service
+```env
+PORT=5000
 DB_HOST=127.0.0.1
-DB_PORT=3305
+DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=
 DB_NAME=IAE
-JWT_SECRET=adadeh_secretkeynode
+JWT_SECRET=adadeh_secretkey
 ```
 
-Setiap service menggunakan konfigurasi ini dari `.env` yang sama.
+Backend Server akan menggunakan nilai port dari file `.env` ini (default ke 5000 jika tidak dispesifikasikan).
 
-## 🛠️ Key Features
+---
 
-### 1. **Authentication (Auth Service)**
+## 🛠️ Fitur Utama (Unified Server)
 
-- Registrasi user baru
-- Login dengan JWT token
-- Protected routes
-- Auto logout jika token expired
+1. **Authentication**: Registrasi user baru, login dengan JWT token, verifikasi token, reset/forgot password.
+2. **Product Management**: Browse semua produk, pencarian produk, filter berdasarkan brand/kategori/harga, upload gambar produk (disimpan di `./uploads`), sistem review produk.
+3. **Shopping Cart**: Kelola item keranjang belanja, proses checkout, dan integrasi pembayaran menggunakan Midtrans Payment Gateway.
+4. **Notifications**: Broadcast notifikasi admin ke user secara real-time menggunakan **Socket.IO** (Client terhubung ke port 5000).
 
-### 2. **Product Management (Product Service)**
-
-- Browse semua produk
-- Search by nama
-- Filter by brand, kategori, harga
-- View detail produk
-- Image upload support
-
-### 3. **Shopping Cart (Cart Service)**
-
-- Add to cart
-- Update quantity
-- Remove items
-- Checkout process
-- Midtrans payment integration
-
-### 4. **Notifications (Notification Service)**
-
-- Broadcast notifications
-- View user notifications
-- Real-time updates
-
-## 💡 Technology Stack
-
-### Frontend
-
-- **React 19.x** - UI Framework
-- **React Router 7.x** - Client-side routing
-- **Axios** - HTTP Client
-- **CSS3** - Styling
-
-### Backend
-
-- **Node.js** - Runtime
-- **Express.js** - Web Framework
-- **MySQL** - Database
-- **JWT** - Authentication
-- **Bcryptjs** - Password hashing
-- **Multer** - File upload
-- **Midtrans** - Payment gateway
-
-## 📝 API Integration Examples
-
-### Login
-
-```javascript
-import { authAPI } from "../api/axiosConfig";
-
-const response = await authAPI.post("/auth/login", {
-  email: "user@example.com",
-  password: "password123",
-});
-
-localStorage.setItem("token", response.data.token);
-localStorage.setItem("user", JSON.stringify(response.data.user));
-```
-
-### Get Products
-
-```javascript
-import { productAPI } from "../api/axiosConfig";
-
-const response = await productAPI.get("/products/search", {
-  params: {
-    brand: "Chanel",
-    minPrice: 100000,
-    maxPrice: 500000,
-  },
-});
-```
-
-### Add to Cart
-
-```javascript
-import { cartAPI } from "../api/axiosConfig";
-
-await cartAPI.post("/cart/add", {
-  produk_id: 1,
-  jumlah: 2,
-});
-```
-
-## 🎨 UI Components
-
-1. **Navigation Bar** - Header dengan user info & logout
-2. **Filter Section** - Search & filter produk
-3. **Product Grid** - Display produk dalam grid
-4. **Auth Forms** - Login & Register pages
-5. **Cart Table** - Keranjang belanja
-6. **Checkout Form** - Form pengiriman & pembayaran
-7. **Notifications List** - Daftar notifikasi
+---
 
 ## ⚠️ Troubleshooting
 
 ### Backend tidak bisa connect ke Database
-
-- Pastikan MySQL running di `localhost:3305`
-- Check database name: `IAE`
-- Check user: `root` dengan password kosong
+- Pastikan MySQL running di port yang ditentukan di `.env` (biasanya `3306`).
+- Pastikan nama database `IAE` sudah dibuat dan user `root` memiliki akses tanpa password.
 
 ### Frontend tidak bisa connect ke Backend
+- Pastikan Unified Server (`node server.js`) berjalan tanpa error di port 5000.
+- Check browser developer console (F12) untuk melihat apakah ada error CORS.
 
-- Pastikan semua backend services running
-- Check port: 5001, 5002, 5003, 5004
-- Check browser console untuk CORS errors
-
-### Token Expired
-
-- User akan otomatis di-redirect ke login page
-- Refresh page untuk login kembali
-
-## 📞 Support
-
-Untuk bantuan lebih lanjut, check:
-
-- Backend service logs
-- Browser console (F12)
-- Network tab untuk melihat API requests
+### Gambar produk tidak muncul
+- Folder gambar static kini berada di `./uploads` di root directory. Pastikan berkas gambar parfum ada di sana.

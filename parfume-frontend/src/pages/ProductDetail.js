@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { productAPI, cartAPI } from "../api/axiosConfig";
+import { productAPI, cartAPI, API_ENDPOINTS } from "../api/axiosConfig";
 import "../styles/ProductDetail.css";
 
 const ProductDetail = () => {
@@ -149,7 +149,7 @@ const ProductDetail = () => {
           <img
             src={
               product.gambar
-                ? `http://localhost:5002/uploads/${product.gambar}`
+                ? `${API_ENDPOINTS.PRODUCT}/uploads/${product.gambar}`
                 : "/images/fallback.jpg"
             }
             alt={product.nama_parfum}

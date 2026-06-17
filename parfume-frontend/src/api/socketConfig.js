@@ -1,7 +1,7 @@
 import { io } from 'socket.io-client';
 
 // URL mengarah ke cart-service dimana Socket.IO server berada
-const SOCKET_URL = process.env.REACT_APP_SOCKET_URL || 'http://localhost:5003';
+const SOCKET_URL = process.env.REACT_APP_SOCKET_URL || 'http://localhost:5000';
 
 // Buat singleton Socket.IO client instance
 const socket = io(SOCKET_URL, {
