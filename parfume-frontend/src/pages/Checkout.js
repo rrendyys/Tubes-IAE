@@ -391,19 +391,11 @@ const Checkout = () => {
             {cartItems.map(item => (
               <div key={item.id} className="summary-item">
                 <div className="item-info">
-<<<<<<< Updated upstream
-                  <p className="item-name">{item.nama_parfum}</p>
-                  <p className="item-qty">x{item.quantity}</p>
-                </div>
-                <p className="item-price">
-                  Rp {(item.harga * item.quantity)?.toLocaleString('id-ID') || 0}
-=======
                   <p className="item-name">{item.nama_parfum || item.nama}</p>
                   <p className="item-qty">x{item.quantity || item.jumlah || 1}</p>
                 </div>
                 <p className="item-price">
                   Rp {(item.harga * (item.quantity || item.jumlah || 1))?.toLocaleString('id-ID') || 0}
->>>>>>> Stashed changes
                 </p>
               </div>
             ))}
