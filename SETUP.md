@@ -16,13 +16,28 @@ Layanan terintegrasi ini mengeliminasi kebutuhan menjalankan 4 terminal terpisah
 
 ### 1. Setup Database
 
-Pastikan MySQL Anda berjalan di port default:
+Pastikan MySQL (XAMPP) Anda berjalan, lalu import file database:
 
 ```bash
-# MySQL perlu berjalan di localhost
-# Database: IAE
-# User: root
-# Password: (kosong)
+# Cara 1: Via phpMyAdmin
+# Buka http://localhost/phpmyadmin → Tab "Import" → Pilih file database_setup.sql → Klik "Go"
+
+# Cara 2: Via MySQL CLI
+mysql -u root < database_setup.sql
+```
+
+### 1b. Buat file `.env`
+
+Buat file bernama `.env` di root folder (`C:\xampp\htdocs\IAE\.env`) dengan isi:
+
+```env
+PORT=5000
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=IAE
+JWT_SECRET=adadeh_secretkey
 ```
 
 ### 2. Setup Backend Server
